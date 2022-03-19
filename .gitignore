@@ -1,3 +1,5 @@
+# remove clion junk
+*.idea*
 
 # Created by https://www.toptal.com/developers/gitignore/api/c++,latex
 # Edit at https://www.toptal.com/developers/gitignore?templates=c++,latex
