@@ -16,9 +16,6 @@ clean:
 	rm -f $(OUTFILE)
 	rm -r build
 
-doc: Doxyfile $(HEADERS)
-	doxygen Doxyfile
-
 run:
 	./$(OUTFILE)
 
