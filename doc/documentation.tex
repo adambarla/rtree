@@ -1,0 +1,76 @@
+\documentclass[12pt,a4paper]{report}
+\usepackage{geometry}
+ \geometry{
+ a4paper,
+ left=20mm,
+ right=20mm,
+ bottom=20mm,
+ top=20mm
+ }
+\usepackage[slovak]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[titles]{tocloft}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{float}
+\usepackage{multirow}
+\graphicspath{ {./img/} }
+
+\setlength{\headheight}{16pt}
+
+% Format the title for chapters
+\titleformat{\chapter}[hang]{\huge\bfseries}{\thechapter}{1em}{}
+\titlespacing{\chapter}{0pt}{1em}{1em}
+\titlelabel{\thetitle\quad}
+
+%header
+\fancypagestyle{plain}{
+  \fancyhf{}% Clear header/footer
+  \fancyhead[C]{\leftmark}
+  \fancyhead[R]{Strana \thepage \hspace{1pt} z \pageref{LastPage}}
+}
+\pagestyle{plain}% Set page style to plain.
+
+
+
+%change chapter names
+\renewcommand\bibname{Reference}
+\renewcommand*\contentsname{Table of contents}
+
+\begin{document}
+\begin{titlepage}
+  \begin{center}
+      \vspace*{1cm}
+          
+      \Huge
+      \textbf{R-strom}
+          
+      \vspace{0.5cm}
+      \LARGE
+      
+          
+      \vspace{1.5cm}
+          
+      {\normalsize Adam Barla, Jozef Koleda}
+          
+      \vfill
+        
+      {
+      \normalsize
+      ČVUT\\
+      FIT\\
+      VWM\\
+      \today\\
+      }
+        
+      
+          
+  \end{center}
+\end{titlepage}
+\pagebreak
+\tableofcontents
+\end{document}
