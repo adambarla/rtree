@@ -1,6 +1,6 @@
 CXX			= g++ -std=c++17
 CXXFLAGS	= -g -Wall -pedantic
-LDFLAGS		=
+LDFLAGS		= -lstdc++fs
 SOURCES	:= $(wildcard src/*.cpp)
 HEADERS := $(wildcard src/*.hpp)
 OBJECTS	:= $(patsubst src/%.cpp, build/%.o, $(SOURCES))

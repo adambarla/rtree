@@ -1,6 +1,12 @@
 #include "r_tree.h"
 
+#include <iostream>
+#include <iomanip>
+
+using namespace rtree;
+
 int main()
 {
-    r_tree t;
+  Rtree<2,50> t;
+  std::cout << std::setw(5);
 }
