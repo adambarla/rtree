@@ -105,6 +105,9 @@ namespace rtree
      */
     void insert(const std::array<T,N> & entry);
 
+    // TODO add deletion
+
+
   private:
     class node
     {
@@ -129,6 +132,9 @@ namespace rtree
         // TODO implement algorith for finding the best amongst the children
         // TODO recursively search the best child node
       }
+
+      // TODO add split_node
+      // TODO add find_leaf (or reuse choose leaf)
 
     protected:
       box<T,N> bounds;
