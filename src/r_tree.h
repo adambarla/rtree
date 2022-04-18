@@ -27,6 +27,7 @@ namespace rtree
   private:
     std::array<T, N> l, h;
   };
+
   template<typename T, const size_t N>
   box<T, N>::box(const std::vector<std::array<T, N>> &points)
   {
@@ -46,6 +47,7 @@ namespace rtree
           h[i] = p[i];
       }
   }
+
   template<typename T, const size_t N>
   box<T, N>::box(const std::pair<T, T>(&list)[N])
   {
@@ -55,11 +57,34 @@ namespace rtree
       h[i] = list[i].second;
     }
   }
+
+    template<typename T, const size_t N>
+    long long box<T, N>::getArea(){
+        long long area = 1;
+        for(int i = 0; i < N; i ++){
+            area *= (this->h[i] - this->l[i];
+        }
+        return area;
+    }
+
+    template<typename T, const size_t N>
+    long long box<T, N>::areaCovered(const box &b)
+    {
+        long long ret = this->getArea() + b.getArea();
+        long long subtract = 1;
+
+        for(int i = 0; i < N; i++){
+            long long diff = (this->h[i] - this->l[i]) + (b.h[i] - b.l[i]) - (max(this->h[i],b.h[i]) - min(this->l[i], b.l[i]));
+            subtract *= diff;
+        }
+        return ret - subtract;
+
+    }
+
   template<typename T, const size_t N>
   bool box<T, N>::overlaps(const box &b)
   {
-    // TODO write a check for overlap of two n dimensional bounding boxes
-    return false;
+      return this->getArea() + b.getArea() != areaCovered(b);
   }
 
   /**
