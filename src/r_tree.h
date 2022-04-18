@@ -24,6 +24,9 @@ namespace rtree
     box(const std::vector<std::array<T, N>> &points);
     box(const std::pair<T, T>(&list)[N]);
     bool overlaps(const box &b);
+      bool hasInside(const std::array<T,N>& entry);
+      double getArea();
+      double area_covered(const box &b);
   private:
     std::array<T, N> l, h;
   };
@@ -62,7 +65,7 @@ namespace rtree
     template<typename T, const size_t N>
     bool box<T, N>::hasInside(const std::array<T,N>& entry){
         for(int i = 0; i < N; i++){
-            if(entry[i] < this->l[i] || entry[i] > this.h[i])
+            if(entry[i] < this->l[i] || entry[i] > this->h[i])
                 return false;
         }
         return true;
@@ -72,7 +75,7 @@ namespace rtree
     double box<T, N>::getArea(){
         double area = 1;
         for(int i = 0; i < N; i ++){
-            area *= (this->h[i] - this->l[i];
+            area *= (this->h[i] - this->l[i]);
         }
         return area;
     }
@@ -173,8 +176,7 @@ namespace rtree
         // TODO recursively search the best child node
       }
 
-
-      virtual void split_node
+      
       // TODO add split_node
       // TODO add find_leaf (or reuse choose leaf)
 
