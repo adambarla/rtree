@@ -2,6 +2,7 @@
 #define R_TREE_R_TREE_H
 
 #include <cstdlib>
+#include <math.h>
 #include<experimental/filesystem>
 
 // reference https://dl.acm.org/doi/epdf/10.1145/971697.602266
@@ -103,11 +104,13 @@ namespace rtree
   /**
    *
    * @tparam T type of data in the r-tree
+   * @tparam F object with functor inside to split nodes
    * @tparam N number of dimensions of the bounding box
    * @tparam M maximum number of entries that fit to one node
    * @tparam m minimum number of entries in a node
    */
   template<typename T,
+          typename F,
           const size_t N,
           const size_t M,
           const size_t m = M / 2>
@@ -165,15 +168,26 @@ namespace rtree
           return;
       }
       /**
-       * Function finds the best suiting node from the children. // TODO add template parameter function for choosing, could be done through interface
+       * Function finds the best suiting node from the children. // TODO add template parameter function for choosing
        * strategy
        * @param entry data to be inserted
        * @return shared pointer to the leaf node to which the data can be inserted
        */
       virtual std::shared_ptr<node> choose_leaf(const std::array<T,N> & entry) const
       {
-        // TODO implement algorithm for finding the best amongst the children
+          // TODO implement algorithm for finding the best amongst the children
+          double min = INFINITY;
+          std::shared_ptr<node> best = nullptr;
+          //prejdem vsetkych synov a posudim, kto je najlepsi, porovnavam nejake ich skore a hladam minimalne
+          for(const auto & child : this->children){
+              double val = F(child.data(), entry);
+              if(val < min){
+                  min = val;
+                  best = child;
+              }
+          }
         // TODO recursively search the best child node
+        return best->choose_leaf(entry);
       }
 
       
@@ -232,20 +246,20 @@ namespace rtree
   };
 
 
-  template<typename T, const size_t N, const size_t M, const size_t m>
-  Rtree<T, N, M, m>::Rtree(std::experimental::filesystem::path path)
+  template<typename T, typename F, const size_t N, const size_t M, const size_t m>
+  Rtree<T, F, N, M, m>::Rtree(std::experimental::filesystem::path path)
   : dest(std::move(path)), root(new leaf)
   {
   }
-  template<typename T, const size_t N, const size_t M, const size_t m>
-  std::vector<std::array<T, N>> Rtree<T, N, M, m>::search(const box<T, N> & S) const
+    template<typename T, typename F, const size_t N, const size_t M, const size_t m>
+  std::vector<std::array<T, N>> Rtree<T, F, N, M, m>::search(const box<T, N> & S) const
   {
     std::vector<std::array<T, N>> result;
     root->search_recursive(result,S);
     return result;
   }
-  template<typename T, const size_t N, const size_t M, const size_t m>
-  void Rtree<T, N, M, m>::insert(const std::array<T, N> &entry)
+    template<typename T, typename F, const size_t N, const size_t M, const size_t m>
+  void Rtree<T, F, N, M, m>::insert(const std::array<T, N> &entry)
   {
     std::shared_ptr<node> leaf = choose_leaf(entry);
     // TODO insert to leaf (or merge choosing and inserting in methods of nodes and leaf)
