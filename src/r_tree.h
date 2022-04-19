@@ -104,7 +104,7 @@ namespace rtree
   /**
    *
    * @tparam T type of data in the r-tree
-   * @tparam F object with functor inside to split nodes
+   * @tparam F object with functor inside to assess children, meaning give them a score, where lower is better
    * @tparam N number of dimensions of the bounding box
    * @tparam M maximum number of entries that fit to one node
    * @tparam m minimum number of entries in a node
@@ -168,14 +168,13 @@ namespace rtree
           return;
       }
       /**
-       * Function finds the best suiting node from the children. // TODO add template parameter function for choosing
+       * Function finds the best suiting node from the children.
        * strategy
        * @param entry data to be inserted
        * @return shared pointer to the leaf node to which the data can be inserted
        */
       virtual std::shared_ptr<node> choose_leaf(const std::array<T,N> & entry) const
       {
-          // TODO implement algorithm for finding the best amongst the children
           double min = INFINITY;
           std::shared_ptr<node> best = nullptr;
           //prejdem vsetkych synov a posudim, kto je najlepsi, porovnavam nejake ich skore a hladam minimalne
@@ -186,7 +185,6 @@ namespace rtree
                   best = child;
               }
           }
-        // TODO recursively search the best child node
         return best->choose_leaf(entry);
       }
 
