@@ -2,7 +2,7 @@
 #define R_TREE_R_TREE_H
 
 #include <cstdlib>
-#include <math.h>
+#include <cmath>
 #include <experimental/filesystem>
 
 // reference https://dl.acm.org/doi/epdf/10.1145/971697.602266
@@ -249,17 +249,52 @@ namespace rtree
     return this;
   }
 
+  namespace split_algorithms
+  {
+    /**
+     * Function that splits a node in quadratic time.
+     *
+     * Values from the given node are placed to new node or they stay where they were.
+     * @tparam T data type
+     * @tparam N dimension count
+     * @param node node to split
+     * @return new node that was created by splitting the given node.
+     */
+    template<typename T, const size_t N>
+    std::shared_ptr<node<T, N>> quadratic_split(std::shared_ptr<node<T,N>> node)
+    {
+      // TODO implement quadratic split based on the reference paper
+    }
+
+    /**
+     * Function that splits a node in linear time.
+     *
+     * Values from the given node are placed to new node or they stay where they were.
+     * @tparam T data type
+     * @tparam N dimension count
+     * @param node node to split
+     * @return new node that was created by splitting the given node.
+     */
+    template<typename T, const size_t N>
+    std::shared_ptr<node<T,N>> linear_split(std::shared_ptr<node<T,N>> node)
+    {
+      // TODO implement linear split based on the reference paper
+    }
+  }
+
   /**
    *
    * @tparam T type of data in the r-tree
    * @tparam N number of dimensions of the bounding box
    * @tparam M maximum number of entries that fit to one node
-   * @tparam m minimum number of entries in a node
+   * @tparam m minimum number of entries in a node (default is M/2)
+   * @tparam F function for node splitting (default is linear splitting)
    */
   template<typename T,
           const size_t N,
           const size_t M,
-          const size_t m = M / 2>
+          const size_t m = M / 2,
+          std::shared_ptr<node<T,N>> (*F)(int) = split_algorithms::linear_split>
   class Rtree
   {
   public:
@@ -304,27 +339,30 @@ namespace rtree
     std::shared_ptr<node<T,N>> root;
   };
 
-  template<typename T, const size_t N, const size_t M, const size_t m>
-  Rtree<T, N, M, m>::Rtree(std::experimental::filesystem::path path)
+  template<typename T, const size_t N, const size_t M, const size_t m, std::shared_ptr<node<T, N>> (*F)(int)>
+  Rtree<T, N, M, m, F>::Rtree(std::experimental::filesystem::path path)
           : dest(std::move(path)), root(new leaf<T,N>)
   {
   }
 
-  template<typename T, const size_t N, const size_t M, const size_t m>
-  std::vector<std::array<T, N>> Rtree<T, N, M, m>::search(const box<T, N> &S) const
+  template<typename T, const size_t N, const size_t M, const size_t m, std::shared_ptr<node<T, N>> (*F)(int)>
+  std::vector<std::array<T, N>> Rtree<T, N, M, m, F>::search(const box<T, N> &S) const
   {
     std::vector<std::array<T, N>> result;
     root->search_recursive(result, S);
     return result;
   }
 
-  template<typename T, const size_t N, const size_t M, const size_t m>
-  void Rtree<T, N, M, m>::insert(const std::array<T, N> &entry)
+  template<typename T, const size_t N, const size_t M, const size_t m, std::shared_ptr<node<T, N>> (*F)(int)>
+  void Rtree<T, N, M, m, F>::insert(const std::array<T, N> &entry)
   {
     std::shared_ptr<node<T,N>> node = choose_leaf(entry);
     if (node.can_insert())
       node.insert(entry);
+    else
+    {
 
+    }
     // TODO insert to leaf (or merge choosing and inserting in methods of nodes and leaf)
     // TODO if the insert causes root to split create new root node
   }
