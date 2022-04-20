@@ -3,7 +3,7 @@
 
 #include <cstdlib>
 #include <math.h>
-#include<experimental/filesystem>
+#include <experimental/filesystem>
 
 // reference https://dl.acm.org/doi/epdf/10.1145/971697.602266
 
@@ -22,12 +22,56 @@ namespace rtree
   class box
   {
   public:
+    /**
+     * Builds a bounding box from vector of N dimensional points
+     * @param points
+     */
     box(const std::vector<std::array<T, N>> &points);
+
+    /**
+     * Builds a bounding box from a list of N constraints that represent bounds in each dimension.
+     * @param list
+     */
     box(const std::pair<T, T>(&list)[N]);
-    bool overlaps(const box &b);
-      bool hasInside(const std::array<T,N>& entry);
-      double getArea();
-      double area_covered(const box &b);
+
+    /**
+     * Checks if this box overlaps with a given one.
+     * @param b
+     * @return true if the sum of areas covered by each box isn't the same as area covered by their union.
+     */
+    bool overlaps(const box &b) const;
+
+    /**
+     * Checks if a given point is inside of this box.
+     * @param entry representing the given point
+     * @return true if the point fits bounds in all N dimensions
+     */
+    bool contains(const std::array<T, N> &entry) const;
+
+    /**
+     * Calculates the "area" covered by the box in N dimensions.
+     * @return area
+     */
+    double get_area() const;
+
+    /**
+     * Calculates area covered by the union of the two boxes.
+     *
+     * Difference between sum of independent areas and their union is area covered by the overlap.
+     * @param b other box in the union besides this
+     * @return area
+     */
+    double area_covered_by_union(const box &b) const;
+
+    /**
+     * Calculates the area that needs to be added to the box, so it covers the entry.
+     *
+     * If the return value is 0 the entry is already contained in the box.
+     * @param entry
+     * @return area
+     */
+    double area_covered_by_expansion(const std::array<T, N> &entry) const;
+
   private:
     std::array<T, N> l, h;
   };
@@ -62,55 +106,157 @@ namespace rtree
     }
   }
 
-
-    template<typename T, const size_t N>
-    bool box<T, N>::hasInside(const std::array<T,N>& entry){
-        for(int i = 0; i < N; i++){
-            if(entry[i] < this->l[i] || entry[i] > this->h[i])
-                return false;
-        }
-        return true;
-    }
-
-    template<typename T, const size_t N>
-    double box<T, N>::getArea(){
-        double area = 1;
-        for(int i = 0; i < N; i ++){
-            area *= (this->h[i] - this->l[i]);
-        }
-        return area;
-    }
-
-    template<typename T, const size_t N>
-    double box<T, N>::area_covered(const box &b)
+  template<typename T, const size_t N>
+  bool box<T, N>::contains(const std::array<T, N> &entry) const
+  {
+    for (int i = 0; i < N; i++)
     {
-        double ret = this->getArea() + b.getArea();
-        double subtract = 1;
-
-        for(int i = 0; i < N; i++){
-            double diff = (this->h[i] - this->l[i]) + (b.h[i] - b.l[i]) - (max(this->h[i],b.h[i]) - min(this->l[i], b.l[i]));
-            subtract *= diff;
-        }
-        return ret - subtract;
-
+      if (entry[i] < this->l[i] || entry[i] > this->h[i])
+        return false;
     }
+    return true;
+  }
 
   template<typename T, const size_t N>
-  bool box<T, N>::overlaps(const box &b)
+  double box<T, N>::get_area() const
   {
-      return this->getArea() + b.getArea() != areaCovered(b);
+    double area = 1;
+    for (int i = 0; i < N; i++)
+    {
+      area *= (this->h[i] - this->l[i]);
+    }
+    return area;
+  }
+
+  template<typename T, const size_t N>
+  double box<T, N>::area_covered_by_union(const box &b) const
+  {
+    double ret = this->getArea() + b.getArea();
+    double subtract = 1;
+
+    for (int i = 0; i < N; i++)
+    {
+      double diff = (this->h[i] - this->l[i]) + (b.h[i] - b.l[i]) - (max(this->h[i], b.h[i]) - min(this->l[i], b.l[i]));
+      subtract *= diff;
+    }
+    return ret - subtract;
+  }
+
+  template<typename T, const size_t N>
+  bool box<T, N>::overlaps(const box &b) const
+  {
+    return this->getArea() + b.getArea() != areaCovered(b);
+  }
+
+  template<typename T, const size_t N>
+  double box<T, N>::area_covered_by_expansion(const std::array<T, N> &entry) const
+  {
+    // TODO implement calculation of the expanded area (see definition)
+    return 0;
+  }
+
+
+
+  template<typename T, const size_t N>
+  class node
+  {
+  public:
+
+    /**
+     * Function  recursively searches all child nodes which have a bonding box that overlaps with a given search area.
+     * @param result vector containing entries that were found in the search area
+     * @param S bonding box defining area to be searched
+     */
+    virtual void search_recursive(std::vector<std::array<T, N>> &result, const box<T, N> &S) const;
+
+    /**
+     * Function finds the best suiting node from the children.
+     * @param entry data to be inserted
+     * @return shared pointer to the leaf node to which the data can be inserted
+     */
+    virtual std::shared_ptr<node> choose_leaf(const std::array<T, N> &entry) const;
+
+    // TODO add split_node
+    // TODO add find_leaf (or reuse choose leaf)
+
+  protected:
+    box<T, N> bounds;
+  private:
+    std::vector<std::shared_ptr<node>> children;
+  };
+
+  template<typename T, const size_t N>
+  void node<T, N>::search_recursive(std::vector<std::array<T, N>> &result, const box<T, N> &S) const
+  {
+    if (this->bounds.overlaps(S))
+      for (const auto &child: this->children)
+        child->search_recursive(result, S);
+  }
+
+  template<typename T, const size_t N>
+  std::shared_ptr<node<T, N>> node<T, N>::choose_leaf(const std::array<T, N> &entry) const
+  {
+    double min = INFINITY;
+    std::shared_ptr<node> best = nullptr;
+    // choosing node with the bounding box that will expand the least after insertion
+    for (const auto &child: children)
+    {
+      double val = child->bounds.area_covered_by_expansion(entry);
+      if (val < min)
+      {
+        min = val;
+        best = child;
+      }
+    }
+    return best->choose_leaf(entry);
+  }
+
+  template<typename T, const size_t N>
+  class leaf : public node<T,N>
+  {
+  public:
+
+    /**
+     * Function finds entries that belong to the search area and adds them to result.
+     * @param result vector containing entries that were found in the search area
+     * @param S bonding box defining area to be searched
+     */
+    void search_recursive(std::vector<std::array<T, N>> &result, const box<T, N> &S) const override;
+
+    /**
+     * Returns itself because it's a leaf node.
+     * @param entry
+     * @return shared pointer to itself
+     */
+    std::shared_ptr<node<T,N>> choose_leaf(const std::array<T, N> &entry) const override;
+
+  private:
+    std::vector<std::array<T, N>> entries;
+  };
+
+  template<typename T, const size_t N>
+  void leaf<T, N>::search_recursive(std::vector<std::array<T, N>> &result, const box<T, N> &S) const
+  {
+    if (this->bounds.overlaps(S))
+      for (auto const &entry: entries)
+        if (S.hasInside(entry))
+          result.push_back(entry);
+  }
+
+  template<typename T, const size_t N>
+  std::shared_ptr<node<T, N>> leaf<T, N>::choose_leaf(const std::array<T, N> &entry) const
+  {
+    return this;
   }
 
   /**
    *
    * @tparam T type of data in the r-tree
-   * @tparam F object with functor inside to assess children, meaning give them a score, where lower is better
    * @tparam N number of dimensions of the bounding box
    * @tparam M maximum number of entries that fit to one node
    * @tparam m minimum number of entries in a node
    */
   template<typename T,
-          typename F,
           const size_t N,
           const size_t M,
           const size_t m = M / 2>
@@ -133,7 +279,7 @@ namespace rtree
      * @param S bonding box defining area to be searched
      * @return vector of all entries in the search area
      */
-    std::vector<std::array<T, N>> search(const box<T, N> & S) const;
+    std::vector<std::array<T, N>> search(const box<T, N> &S) const;
 
     /**
      * Inserting a new entry.
@@ -144,122 +290,41 @@ namespace rtree
      * @see rtree::Rtree::node::choose_leaf
      * @see rtree::Rtree::leaf::choose_leaf
      */
-    void insert(const std::array<T,N> & entry);
+    void insert(const std::array<T, N> &entry);
 
     // TODO add deletion
 
 
   private:
-    class node
-    {
-    public:
-      /**
-       * Function  recursively searches all child nodes which have a bonding box that overlaps with a given search area.
-       * @param result vector containing entries that were found in the search area
-       * @param S bonding box defining area to be searched
-       */
-      virtual void search_recursive(std::vector<std::array<T, N>> &result, const box<T, N> &S) const
-      {
-          if(this->bounds.overlaps(S)){
-              for(const auto & child : this->children){
-                  child->search_recursive(result, S);
-              }
-          }
-          return;
-      }
-      /**
-       * Function finds the best suiting node from the children.
-       * strategy
-       * @param entry data to be inserted
-       * @return shared pointer to the leaf node to which the data can be inserted
-       */
-      virtual std::shared_ptr<node> choose_leaf(const std::array<T,N> & entry) const
-      {
-          double min = INFINITY;
-          std::shared_ptr<node> best = nullptr;
-          //prejdem vsetkych synov a posudim, kto je najlepsi, porovnavam nejake ich skore a hladam minimalne
-          for(const auto & child : this->children){
-              double val = F(child.data(), entry);
-              if(val < min){
-                  min = val;
-                  best = child;
-              }
-          }
-        return best->choose_leaf(entry);
-      }
-
-      
-      // TODO add split_node
-      // TODO add find_leaf (or reuse choose leaf)
-
-    protected:
-      box<T,N> bounds;
-    private:
-      std::vector<std::shared_ptr<node>> children;
-    };
-
-    class leaf : public node
-    {
-    public:
-
-
-
-      /**
-       * Function finds entries that belong to the search area and adds them to result.
-       * @param result vector containing entries that were found in the search area
-       * @param S bonding box defining area to be searched
-       */
-      void search_recursive(std::vector<std::array<T, N>> &result, const box<T, N> &S) const override
-      {
-          if(this->bounds.overlaps(S)){
-              for(auto const & entry : entries){
-                  if(S.hasInside(entry)){
-                      result.push_back(entry);
-                  }
-              }
-          }
-          return;
-      }
-      /**
-       * Returns itself because it's a leaf node.
-       * @param entry
-       * @return shared pointer to itself
-       */
-      std::shared_ptr<node> choose_leaf(const std::array<T,N> & entry) const override
-      {
-        return this;
-      }
-
-    private:
-      std::vector<std::array<T,N>> entries;
-    };
 
     static_assert(m <= M / 2,
                   "Minimum number of elements in an r-tree should be no more than half of the maximum number of "
                   "elements.");
     std::experimental::filesystem::path dest;
-    std::shared_ptr<node> root;
-
-
+    std::shared_ptr<node<T,N>> root;
   };
 
-
-  template<typename T, typename F, const size_t N, const size_t M, const size_t m>
-  Rtree<T, F, N, M, m>::Rtree(std::experimental::filesystem::path path)
-  : dest(std::move(path)), root(new leaf)
+  template<typename T, const size_t N, const size_t M, const size_t m>
+  Rtree<T, N, M, m>::Rtree(std::experimental::filesystem::path path)
+          : dest(std::move(path)), root(new leaf<T,N>)
   {
   }
-    template<typename T, typename F, const size_t N, const size_t M, const size_t m>
-  std::vector<std::array<T, N>> Rtree<T, F, N, M, m>::search(const box<T, N> & S) const
+
+  template<typename T, const size_t N, const size_t M, const size_t m>
+  std::vector<std::array<T, N>> Rtree<T, N, M, m>::search(const box<T, N> &S) const
   {
     std::vector<std::array<T, N>> result;
-    root->search_recursive(result,S);
+    root->search_recursive(result, S);
     return result;
   }
-    template<typename T, typename F, const size_t N, const size_t M, const size_t m>
-  void Rtree<T, F, N, M, m>::insert(const std::array<T, N> &entry)
+
+  template<typename T, const size_t N, const size_t M, const size_t m>
+  void Rtree<T, N, M, m>::insert(const std::array<T, N> &entry)
   {
-    std::shared_ptr<node> leaf = choose_leaf(entry);
+    std::shared_ptr<node<T,N>> node = choose_leaf(entry);
+    if (node.can_insert())
+      node.insert(entry);
+
     // TODO insert to leaf (or merge choosing and inserting in methods of nodes and leaf)
     // TODO if the insert causes root to split create new root node
   }

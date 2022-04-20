@@ -7,6 +7,6 @@ using namespace rtree;
 
 int main()
 {
-  Rtree<2,50> t;
+  Rtree<int,2,50> t;
   std::cout << std::setw(5);
 }
