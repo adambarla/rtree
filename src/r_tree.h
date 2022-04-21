@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <cmath>
 #include <experimental/filesystem>
+#include <unordered_set>
 
 // reference https://dl.acm.org/doi/epdf/10.1145/971697.602266
 
@@ -31,6 +32,33 @@ namespace rtree
 
     class quadratic
     {
+    private:
+
+
+        template<typename T, const size_t m>
+        static std::pair<int,int> pickSeeds(const std::vector<std::shared_ptr<T>> &data){
+            size_t size = data.size();
+            double** scores;
+            double maxScore = -INFINITY;
+            std::pair<int,int> bestPair(-1,-1);
+            scores = new double*[size];
+            for(int i = 0; i < size; i++)
+                scores[i] = new double[size];
+
+            for(int i = 0; i < size; i++){
+                for(int j = 0; j < size; j++){
+                    box box1 = data[i].getBox();
+                    box box2 = data[j].getBox();
+                    scores[i][j] = box1.area_covered_by_union(box2);
+                    if(scores[i][j] > maxScore){
+                        maxScore = scores[i][j];
+                        bestPair.first = i;
+                        bestPair.second = j;
+                    }
+                }
+            }
+            return bestPair;
+        }
     public:
       /**
       * Algorithm for splitting a vector of T types into two parts in quadratic time.
@@ -38,9 +66,24 @@ namespace rtree
       * @param data vector of T types
       * @return new vector containing some of the entries from the original vector, from which they are removed
       */
-      template<typename T>
-      static std::vector<T> divide(std::vector<T> &data)
+      template<typename T, const size_t m>
+      static std::vector<T> divide(std::vector<std::shared_ptr<T>> &data)
       {
+          static_assert(data.size() >= 2*m);
+          std::unordered_set<int> unassigned;
+          std::unordered_set<int> group1;
+          std::unordered_set<int> group2;
+          for(int i = 0; i < data.size(); i++)
+              unassigned.insert(i);
+
+          std::pair<int,int> seeds = pickSeeds<T, m>(data);
+          unassigned.erase(seeds.first);
+          unassigned.erase(seeds.second);
+          group1
+
+
+
+
         // TODO implementation of the quadratic splitting algorithm of type T
         //  type can be a node or a data. It is important to implement all functions for all types
         return std::vector<T>();
