@@ -38,22 +38,39 @@ namespace rtree
     {
     private:
 
+      template<typename T, const size_t m>
+      static std::pair<int, int> pickSeeds(const std::vector<std::shared_ptr<T>> &data)
+      {
+        size_t size = data.size();
+        double **scores;
+        double maxScore = -std::numeric_limits<double>::infinity();
+        std::pair<int, int> bestPair(-1, -1);
+        scores = new double *[size];
+        for (int i = 0; i < size; i++)
+          scores[i] = new double[size];
 
-        template<typename T, const size_t m>
-        static std::pair<int,int> pickSeeds(const std::vector<std::shared_ptr<T>> &data){
-            size_t size = data.size();
-            double** scores;
-            double maxScore = -INFINITY;
-            std::pair<int,int> bestPair(-1,-1);
-            scores = new double*[size];
-            for(int i = 0; i < size; i++)
-                scores[i] = new double[size];
-
+        for (int i = 0; i < size; i++)
+        {
+          for (int j = 0; j < size; j++)
+          {
+            box<T,N> box1 = data[i].getBox();
+            box box2 = data[j].getBox();
+            scores[i][j] = box1.area_covered_by_union(box2);
+            if (scores[i][j] > maxScore)
+            {
+              maxScore = scores[i][j];
+              bestPair.first = i;
+              bestPair.second = j;
+            }
+          }
+        }
+        return bestPair;
+      }
             for(int i = 0; i < size; i++){
                 for(int j = 0; j < size; j++){
                     box box1 = data[i]->getBox();
                     box box2 = data[j]->getBox();
-                    scores[i][j] = box1.area_covered_by_union(box2);
+                    smergecores[i][j] = box1.area_covered_by_union(box2);
                     if(scores[i][j] > maxScore){
                         maxScore = scores[i][j];
                         bestPair.first = i;
@@ -90,6 +107,12 @@ namespace rtree
       template<typename T, const size_t m>
       static std::vector<T> divide(std::vector<std::shared_ptr<T>> &data)
       {
+        static_assert(data.size() >= 2 * m);
+        std::unordered_set<int> unassigned;
+        std::unordered_set<int> group1;
+        std::unordered_set<int> group2;
+        for (int i = 0; i < data.size(); i++)
+          unassigned.insert(i);
           //checking the input
           static_assert(data.size() >= 2*m);
 
@@ -102,6 +125,9 @@ namespace rtree
           for(int i = 0; i < data.size(); i++)
               unassigned.insert(i);
 
+        std::pair<int, int> seeds = pickSeeds<T, m>(data);
+        unassigned.erase(seeds.first);
+        unassigned.erase(seeds.second);
 
           //picking two seeds and adding them to theri own groups
           std::pair<int,int> seeds = pickSeeds<T, m>(data);
