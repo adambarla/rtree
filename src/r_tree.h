@@ -13,6 +13,7 @@ namespace rtree
   {
     class linear
     {
+    public:
       /**
        * Algorithm for splitting a vector of T types into two parts in linear time.
        * @tparam T data type in the vector
@@ -20,7 +21,7 @@ namespace rtree
        * @return new vector containing some of the entries from the original vector, from which they are removed
        */
       template<typename T>
-      static std::vector<T> divide(std::vector<T> & data)
+      static std::vector<T> divide(std::vector<T> &data)
       {
         // TODO implementation of the linear splitting algorithm of type T
         //  type can be a node or a data. It is important to implement all functions for all types
@@ -30,6 +31,7 @@ namespace rtree
 
     class quadratic
     {
+    public:
       /**
       * Algorithm for splitting a vector of T types into two parts in quadratic time.
       * @tparam T data type in the vector
@@ -37,7 +39,7 @@ namespace rtree
       * @return new vector containing some of the entries from the original vector, from which they are removed
       */
       template<typename T>
-      static std::vector<T> divide(std::vector<T> & data)
+      static std::vector<T> divide(std::vector<T> &data)
       {
         // TODO implementation of the quadratic splitting algorithm of type T
         //  type can be a node or a data. It is important to implement all functions for all types
@@ -67,7 +69,6 @@ namespace rtree
     {
     public:
       std::array<T, N> coord;
-      std::array<T,N> & operator[](const size_t i) {return coord[i];}
     };
 
     /**
@@ -92,14 +93,14 @@ namespace rtree
           {
             if (first)
             {
-              l[i] = p[i];
-              h[i] = p[i];
+              l.coord[i] = p.coord[i];
+              h.coord[i] = p.coord[i];
               first = false;
             }
-            else if (l[i] < p[i])
-              l[i] = p[i];
+            else if (l.coord[i] < p.coord[i])
+              l.coord[i] = p.coord[i];
             else
-              h[i] = p[i];
+              h.coord[i] = p.coord[i];
           }
       }
 
@@ -111,8 +112,8 @@ namespace rtree
       {
         for (size_t i = 0; i < N; i++)
         {
-          l[i] = list[i].first;
-          h[i] = list[i].second;
+          l.coord[i] = list[i].first;
+          h.coord[i] = list[i].second;
         }
       }
 
@@ -123,7 +124,7 @@ namespace rtree
        */
       bool overlaps(const box &b) const
       {
-        return this->get_area() + b.get_area() != area_covered_by_union(b);
+        return get_area() + b.get_area() != area_covered_by_union(b);
       }
 
       /**
@@ -135,7 +136,7 @@ namespace rtree
       {
         for (size_t i = 0; i < N; i++)
         {
-          if (entry[i] < this->l[i] || entry[i] > this->h[i])
+          if (entry.coord[i] < l.coord[i] || entry.coord[i] > h.coord[i])
             return false;
         }
         return true;
@@ -151,7 +152,7 @@ namespace rtree
         double area = 1;
         for (size_t i = 0; i < N; i++)
         {
-          area *= (this->h[i] - this->l[i]);
+          area *= (h.coord[i] - l.coord[i]);
         }
         return area;
       }
@@ -170,8 +171,8 @@ namespace rtree
 
         for (size_t i = 0; i < N; i++)
         {
-          double diff = (this->h[i] - this->l[i]) + (b.h[i] - b.l[i]) - (std::max(this->h[i], b.h[i]) - std::min
-                  (this->l[i], b.l[i]));
+          double diff = (h.coord[i] - l.coord[i]) + (b.h.coord[i] - b.l.coord[i]) - (std::max(h.coord[i], b.h.coord[i]) -
+                  std::min(l.coord[i], b.l.coord[i]));
           subtract *= diff;
         }
         return ret - subtract;
@@ -242,7 +243,6 @@ namespace rtree
     class node
     {
     public:
-      node(node *parent = nullptr) : parent(parent) {}
       /**
        * Function  recursively searches all child nodes which have a bonding box that overlaps with a given search area.
        * @param result vector containing entries that were found in the search area
@@ -284,7 +284,6 @@ namespace rtree
       }
     protected:
       box bounds;
-      node *parent;
 
     private:
       std::vector<std::shared_ptr<node>> children;
@@ -324,8 +323,7 @@ namespace rtree
         entries.push_back(entry);
         if (entries.size() <= M)
           return;
-        auto new_node = std::shared_ptr<node>(new leaf(A::template divide<T>(entries)));
-        parent->add(new_node);
+        auto new_node = std::shared_ptr<node>(new leaf(A::template divide<point>(entries)));
       }
     private:
       std::vector<point> entries;
