@@ -3,8 +3,12 @@
 
 #include <cstdlib>
 #include <cmath>
+#include <vector>
+#include <array>
+#include <memory>
 #include <experimental/filesystem>
 #include <unordered_set>
+#include "geometry.h"
 
 // reference https://dl.acm.org/doi/epdf/10.1145/971697.602266
 
@@ -22,7 +26,7 @@ namespace rtree
        * @return new vector containing some of the entries from the original vector, from which they are removed
        */
       template<typename T>
-      static std::vector<T> divide(std::vector<T> &data)
+      static std::vector<T> divide(std::vector<std::shared_ptr<T>> &data)
       {
         // TODO implementation of the linear splitting algorithm of type T
         //  type can be a node or a data. It is important to implement all functions for all types
@@ -57,7 +61,6 @@ namespace rtree
                     }
                 }
             }
-            return bestPair;
         }
 
         template<typename T, const size_t m>
@@ -186,149 +189,17 @@ namespace rtree
   /**
    *
    * @tparam T type of data in the r-tree
-   * @tparam N number of dimensions of the bounding box
    * @tparam M maximum number of entries that fit to one node
    * @tparam m minimum number of entries in a node (default is M/2)
-   * @tparam F function for node splitting (default is linear splitting)
+   * @tparam A class implementing a static function for node splitting
    */
   template<typename T,
-          const size_t N,
           const size_t M,
           const size_t m = M / 2,
           class A = algorithm::linear>
   class Rtree
   {
   public:
-
-    class point
-    {
-    public:
-      std::array<T, N> coord;
-    };
-
-    /**
-     * Bounds data of type T of N dimensions.
-     *
-     * Bounding box defined by two arrays l and h of length N,
-     * which represent N pairs of lower and upper bound of in each of N dimensions of the box.
-     */
-    class box
-    {
-    public:
-
-      /**
-       * Builds a bounding box from vector of N dimensional points
-       * @param points
-       */
-      box(const std::vector<point> &points = std::vector<point>())
-      {
-        bool first = true;
-        for (const auto &p: points)
-          for (size_t i = 0; i < N; i++)
-          {
-            if (first)
-            {
-              l.coord[i] = p.coord[i];
-              h.coord[i] = p.coord[i];
-              first = false;
-            }
-            else if (l.coord[i] < p.coord[i])
-              l.coord[i] = p.coord[i];
-            else
-              h.coord[i] = p.coord[i];
-          }
-      }
-
-      /**
-       * Builds a bounding box from a list of N constraints that represent bounds in each dimension.
-       * @param list
-       */
-      box(const std::pair<T, T>(&list)[N])
-      {
-        for (size_t i = 0; i < N; i++)
-        {
-          l.coord[i] = list[i].first;
-          h.coord[i] = list[i].second;
-        }
-      }
-
-      /**
-       * Checks if this box overlaps with a given one.
-       * @param b
-       * @return true if the sum of areas covered by each box isn't the same as area covered by their union.
-       */
-      bool overlaps(const box &b) const
-      {
-        return get_area() + b.get_area() != area_covered_by_union(b);
-      }
-
-      /**
-       * Checks if a given point is inside of this box.
-       * @param entry representing the given point
-       * @return true if the point fits bounds in all N dimensions
-       */
-      bool contains(const point &entry) const
-      {
-        for (size_t i = 0; i < N; i++)
-        {
-          if (entry.coord[i] < l.coord[i] || entry.coord[i] > h.coord[i])
-            return false;
-        }
-        return true;
-      }
-
-      /**
-       * Calculates the "area" covered by the box in N dimensions.
-       * @return area
-       */
-      double get_area() const
-      {
-        // TODO save area so its not calculated all the time and update it only on insert and delete
-        double area = 1;
-        for (size_t i = 0; i < N; i++)
-        {
-          area *= (h.coord[i] - l.coord[i]);
-        }
-        return area;
-      }
-
-      /**
-       * Calculates area covered by the union of the two boxes.
-       *
-       * Difference between sum of independent areas and their union is area covered by the overlap.
-       * @param b other box in the union besides this
-       * @return area
-       */
-      double area_covered_by_union(const box &b) const
-      {
-        double ret = this->get_area() + b.get_area();
-        double subtract = 1;
-
-        for (size_t i = 0; i < N; i++)
-        {
-          double diff = (h.coord[i] - l.coord[i]) + (b.h.coord[i] - b.l.coord[i]) - (std::max(h.coord[i], b.h.coord[i]) -
-                  std::min(l.coord[i], b.l.coord[i]));
-          subtract *= diff;
-        }
-        return ret - subtract;
-      }
-
-      /**
-       * Calculates the area that needs to be added to the box, so it covers the entry.
-       *
-       * If the return value is 0 the entry is already contained in the box.
-       * @param entry
-       * @return area
-       */
-      double area_covered_by_expansion(const point &entry) const
-      {
-        // TODO implement calculation of the expanded area (see definition)
-        return 0;
-      }
-
-    private:
-      point l, h;
-    };
 
     /**
      *
@@ -349,7 +220,7 @@ namespace rtree
      * @param S bonding box defining area to be searched
      * @return vector of all entries in the search area
      */
-    std::vector<point> search(const box &S) const
+    std::vector<T> search(const geometry::box<T> &S) const
     {
       std::vector<point> result;
       root->search_recursive(result, S);
@@ -367,7 +238,7 @@ namespace rtree
      */
     void insert(const point &entry)
     {
-      std::shared_ptr<node> node = root.insert(entry);
+      root->insert(entry);
       // TODO if the insert causes root to split create new root node
     }
 
@@ -378,6 +249,8 @@ namespace rtree
     class node
     {
     public:
+      node(std::shared_ptr<node> parent = nullptr) : parent(parent) {}
+
       /**
        * Function  recursively searches all child nodes which have a bonding box that overlaps with a given search area.
        * @param result vector containing entries that were found in the search area
@@ -395,7 +268,7 @@ namespace rtree
        * @param entry data to be inserted
        * @return pointer to the leaf node to which the data can be inserted
        */
-      virtual void insert(point &entry)
+      virtual void insert(const point &entry)
       {
         double min = INFINITY;
         std::shared_ptr<node> best = nullptr;
@@ -412,13 +285,23 @@ namespace rtree
         best->insert(entry);
       }
 
-      // TODO add find_leaf (or reuse choose leaf)
       void add(std::shared_ptr<node> node)
       {
-        // TODO implement node adding with split check
+        children.emplace_back(node);
+        // check for overflow of the node
+        if (children.size() <= M)
+          return;
+        auto new_node = std::shared_ptr<Rtree::node>(new Rtree::node(A::template divide<Rtree::node>(children)));
+        // change parent for all children of the new node
+        for (const auto &n: new_node->children)
+          n->parent = new_node.get();
       }
+
+      // TODO add find_leaf (or reuse choose leaf)
+
     protected:
       box bounds;
+      std::shared_ptr<node> parent;
 
     private:
       std::vector<std::shared_ptr<node>> children;
@@ -431,7 +314,8 @@ namespace rtree
        * Constructor for node splitting for easy construction from vector of points.
        * @param points
        */
-      leaf(std::vector<point> &&points = std::vector<point>()) : node(), entries(move(points))
+      leaf(std::vector<point> &&points = std::vector<point>(),
+           std::shared_ptr<node> parent = nullptr) : node(parent), entries(move(points))
       {
       }
 
@@ -453,18 +337,20 @@ namespace rtree
        * @param entry
        * @return nullpointer, the parent class will return the
        */
-      void insert(point &entry) override
+      void insert(const point &entry) override
       {
         entries.push_back(entry);
         if (entries.size() <= M)
           return;
-        auto new_node = std::shared_ptr<node>(new leaf(A::template divide<point>(entries)));
+        auto new_node = std::shared_ptr<Rtree::node>(new leaf(A::template divide<point>(entries), this->parent));
+        this->parent->add(new_node);
       }
+
     private:
       std::vector<point> entries;
     };
 
-    static_assert(m >= M / 2,
+    static_assert(m <= M / 2,
                   "Minimum number of elements in an r-tree should be no more than half of the maximum number of "
                   "elements.");
     std::experimental::filesystem::path dest;

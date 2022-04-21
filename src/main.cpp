@@ -7,6 +7,8 @@ using namespace rtree;
 
 int main()
 {
-  Rtree<int,2,50> t;
+  Rtree<geometry::point<int,2>,50> t;
+  geometry::box<geometry::point<int,2>> b(std::vector<geometry::point<int,2>>());
+  t.insert({2,3});
   std::cout << std::setw(5);
 }
