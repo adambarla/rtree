@@ -23,7 +23,7 @@ namespace geometry
      * Builds a bounding box from vector of elements that contains them
      * @param points
      */
-    box(const std::vector<T> &elements = std::vector<T>())
+    box(const std::vector<T> &elements = std::vector<T>()) : empty(true), area(0)
     {
       bool first = true;
       for (const auto &p: elements)
@@ -35,6 +35,7 @@ namespace geometry
             l[i] = p[i];
             h[i] = p[i];
             first = false;
+            empty = false;
           }
           else if (l[i] < p[i])
             l[i] = p[i];
@@ -117,12 +118,15 @@ namespace geometry
 
   private:
     T l, h;
+    bool empty;
     double area;
     double calculate_area() const
     {
+      if (empty)
+        return 0;
       double a = 1;
       for (size_t i = 0; i < T::size(); i++)
-        a *= (h.coord[i] - l.coord[i]);
+        a *= (h[i] - l[i]);
       return a;
     }
   };
@@ -136,6 +140,17 @@ namespace geometry
   class point
   {
   public:
+
+    point() = default;
+
+    point(std::initializer_list<T> list)
+    {
+      assert(list.size()==N);
+      auto l_it = list.begin();
+      auto c_it = coord.begin();
+      for (size_t i = 0; i < N; ++i)
+        *(c_it++) = *(l_it++);
+    }
 
     const T &operator[](size_t i) const { return coord[i]; }
 

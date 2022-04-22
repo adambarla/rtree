@@ -57,7 +57,7 @@ namespace rtree
     }
 
     /**
-     * Inserting a new entry.
+     * Inserting a new entries in an initilizer list.
      *
      * The new entry is inserted to one of the leaf nodes. If the node overflows, it's be split
      * and the split propagates to parent nodes. If the root node is split, the tree grows.
@@ -65,11 +65,24 @@ namespace rtree
      * @see rtree::Rtree::node::choose_leaf
      * @see rtree::Rtree::leaf::choose_leaf
      */
-    void insert(const T &entry)
+    void insert(std::initializer_list<T> entries)
+    {
+      insert(entries.begin(),entries.end());
+    }
+
+    void insert(const T & entry)
     {
       root->insert(entry);
-      // TODO if the insert causes root to split create new root node
     }
+
+    template<class It>
+    void insert(It first, It last)
+    {
+      while(first != last)
+        insert(*(first++));
+    }
+
+
 
     // TODO add deletion
 
@@ -120,10 +133,10 @@ namespace rtree
         // check for overflow of the node
         if (children.size() <= M)
           return;
-        auto new_node = std::shared_ptr<Rtree::node>(Rtree::node(A::template divide<Rtree::node>(this)));
+        auto new_node = std::shared_ptr<Rtree::node>(A::template divide<Rtree::node>(*this));
         // change parent for all children of the new node
         for (const auto &n: new_node->children)
-          n->parent = new_node.get();
+          n->parent = new_node;
       }
 
       virtual node * copy() const { return new node(parent); }
@@ -169,7 +182,7 @@ namespace rtree
         entries.push_back(entry);
         if (entries.size() <= M)
           return;
-        auto new_node = std::shared_ptr<Rtree::node>(A::template divide<T>(this));
+        auto new_node = std::shared_ptr<Rtree::node>(A::template divide<node>(*this));
         this->parent->add(new_node);
       }
 
@@ -184,6 +197,7 @@ namespace rtree
                   "elements.");
     std::experimental::filesystem::path dest;
     std::shared_ptr<node> root;
+
   };
 }
 
