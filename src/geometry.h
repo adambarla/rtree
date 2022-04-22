@@ -51,7 +51,7 @@ namespace geometry
      */
     box(const T &low, const T &high) : l(low), h(high), area(calculate_area())
     {
-      assert(!l <= h);
+      assert(!(l <= h));
     }
 
     /**
