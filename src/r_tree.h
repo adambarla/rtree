@@ -85,6 +85,46 @@ namespace rtree {
                 insert(*(first++));
         }
 
+        std::vector<T> findNearest(const T &entry, const size_t k){
+            //i want to find such a range, that more than k elements are inside it, including our entry
+            //how should i do that?
+            //maybe just try increasing the ranges so there are some that are good
+            //get some that has at least the entry and some other
+            //their distance will determine the size of the first area
+            //try slowly increasing this area until there are at least k elements inside other than entry
+            //this is the area we will be searching for
+            std::vector<T> returned;
+            T near = getNear(entry);
+            double distance = entry.getDistance(near);
+            while(returned.size() <= k){
+                returned = search(entry.areaByDistance(distance));
+                distance *= 2;
+            }
+            //lets say, that i do have these entries and there are at least k+1 of them
+            //remove the entry
+            for(size_t i = 0; i < returned.size(); i++){
+                if(entry.getDistance(returned[i]) == 0){
+                    returned.erase(i);
+                    break;
+                }
+            }
+            std::vector<T> nearest;
+            for(int i = 0; i < k; i++){
+                size_t best;
+                double min = std::numeric_limits<double>::infinity();
+                for(int j = 0; j < returned.size(); j++){
+                    double distance = entry.getDistance(returned[i]);
+                    if(distance < min){
+                        min = distance;
+                        best = j;
+                    }
+                }
+                nearest.push_back(returned[best]);
+                returned.erase(best);
+            }
+            return nearest;
+        }
+
 
 
 
@@ -120,7 +160,7 @@ namespace rtree {
              * @return pointer to the leaf node to which the data can be inserted
              */
             virtual void insert(const T &entry) {
-                double min = INFINITY;
+                double min = std::numeric_limits<double>::infinity();
                 std::shared_ptr<node> best = nullptr;
                 // choosing node with the bounding box that will expand the least after insertion
                 for (const auto &child: children) {
@@ -147,6 +187,7 @@ namespace rtree {
             virtual node *copy() const { return new node(parent); }
 
             // TODO add find_leaf (or reuse choose leaf)
+
 
 
 
