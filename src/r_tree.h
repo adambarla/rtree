@@ -32,7 +32,7 @@ namespace rtree
             {n, page_size, 0, 0})
     {
       open_file(path);
-      file.write((char *)(&tree_h), sizeof(tree_h));
+      file.write((char *) (&tree_h), sizeof(tree_h));
       if (!file.good())
         throw std::runtime_error("failed to create rtree");
     }
@@ -40,7 +40,7 @@ namespace rtree
     Rtree(std::experimental::filesystem::path path = "./rtree.bin")
     {
       open_file(path);
-      file.read((char *)(&tree_h), sizeof(tree_h));
+      file.read((char *) (&tree_h), sizeof(tree_h));
       if (!file.good())
         throw std::runtime_error("failed to read rtree");
     }
@@ -171,11 +171,30 @@ namespace rtree
     public:
       node_h header;
       geometry::box<geometry::point> bounds;
+      virtual void add_points(std::vector<geometry::point> &result, const geometry::box<geometry::point> &S) const
+      {
+      }
+      virtual std::vector<id_t> get_children()
+      {
+        return children;
+      }
     private:
       std::vector<id_t> children;
     };
 
-    class leaf : public node{
+    class leaf : public node
+    {
+      virtual void add_points(std::vector<geometry::point> &result, const geometry::box<geometry::point> &S) const override
+      {
+        if (this->bounds.overlaps(S))
+          for (auto const &p: points)
+            if (S.contains(p))
+              result.push_back(p);
+      }
+      virtual std::vector<id_t> get_children()
+      {
+        return {};
+      }
     private:
       std::vector<geometry::point> points;
     };
@@ -185,25 +204,25 @@ namespace rtree
       if (!file.is_open())
         throw std::runtime_error("failed to read node");
       node *n = new node;
-      file.read((char *)(&(n->node_h)), sizeof(n->node_h));
+      file.read((char *) (&(n->node_h)), sizeof(n->node_h));
 
       n->children = std::vector<id_t>(n->node_h.size);
       for (size_t i = 0; i < n->node_h.size; ++i)
-        file.read((char *)(&(n->children[i])), sizeof(n->children[i]));
+        file.read((char *) (&(n->children[i])), sizeof(n->children[i]));
 
-      std::vector<int> l,h;
+      std::vector<int> l, h;
       int tmp;
-      for(size_t i = 0; i < tree_h.N; ++i)
+      for (size_t i = 0; i < tree_h.N; ++i)
       {
         file.read((char *) (&tmp), sizeof(tmp));
         l.push_back(tmp);
       }
-      for(size_t i = 0; i < tree_h.N; ++i)
+      for (size_t i = 0; i < tree_h.N; ++i)
       {
         file.read((char *) (&tmp), sizeof(tmp));
         h.push_back(tmp);
       }
-      n->bounds = geometry::box<geometry::point>(geometry::point(move(l)),geometry::point(move(h)));
+      n->bounds = geometry::box<geometry::point>(geometry::point(move(l)), geometry::point(move(h)));
       return n;
     }
 
@@ -211,25 +230,25 @@ namespace rtree
     {
       if (!file.is_open())
         throw std::runtime_error("failed to save node");
-      file.read((char *)(&(n->node_h)), sizeof(n->node_h));
+      file.read((char *) (&(n->node_h)), sizeof(n->node_h));
 
       n->children = std::vector<id_t>(n->node_h.size);
       for (size_t i = 0; i < n->node_h.size; ++i)
-        file.read((char *)(&(n->children[i])), sizeof(n->children[i]));
+        file.read((char *) (&(n->children[i])), sizeof(n->children[i]));
 
-      std::vector<int> l,h;
+      std::vector<int> l, h;
       int tmp;
-      for(size_t i = 0; i < tree_h.N; ++i)
+      for (size_t i = 0; i < tree_h.N; ++i)
       {
         file.read((char *) (&tmp), sizeof(tmp));
         l.push_back(tmp);
       }
-      for(size_t i = 0; i < tree_h.N; ++i)
+      for (size_t i = 0; i < tree_h.N; ++i)
       {
         file.read((char *) (&tmp), sizeof(tmp));
         h.push_back(tmp);
       }
-      n->bounds = geometry::box<geometry::point>(geometry::point(move(l)),geometry::point(move(h)));
+      n->bounds = geometry::box<geometry::point>(geometry::point(move(l)), geometry::point(move(h)));
     }
 
     /**
@@ -260,9 +279,6 @@ namespace rtree
       auto new_node = std::shared_ptr<Rtree::node>(A::template divide<node>(*this));
       this->parent->add(new_node);
     }
-
-
-
 
     header tree_h;
     std::experimental::filesystem::path dest;
