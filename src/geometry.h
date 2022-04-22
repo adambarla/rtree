@@ -153,6 +153,15 @@ namespace geometry
     }
 
     size_t size() const { return N; }
+    double get_distance(const point & p) const{
+        double distance = 0;
+        //euclidian distance will be used
+        for(size_t i = 0; i < N; i++)
+            distance += abs((*this)[i] - p[i]);
+        return sqrt(distance);
+    }
+
+    static size_t size() { return N; }
   private:
     std::vector<int> coord;
     const size_t N;
