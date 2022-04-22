@@ -26,11 +26,11 @@ namespace rtree
        * @return new vector containing some of the entries from the original vector, from which they are removed
        */
       template<typename T>
-      static std::vector<T> divide(std::vector<std::shared_ptr<T>> &data)
+      static T * divide(T * data)
       {
         // TODO implementation of the linear splitting algorithm of type T
         //  type can be a node or a data. It is important to implement all functions for all types
-        return std::vector<T>();
+        return data->copy();
       }
     };
 
@@ -87,10 +87,10 @@ namespace rtree
       * @return new vector containing some of the entries from the original vector, from which they are removed
       */
       template<typename T, const size_t m, typename I>
-      static std::vector<std::shared_ptr<T>> divide(std::vector<std::shared_ptr<T>> &data)
+      static T * divide(T * data)
       {
           //checking the input
-          assert(data.size() >= 2*m);
+          assert(data->size() >= 2*m);
 
           //creating helper containers
           std::unordered_set<int> unassigned;
@@ -178,7 +178,8 @@ namespace rtree
           data.clear();
           for(auto const & x : dataChanged)
               data.push_back(x);
-          return output;
+//          return output;
+          return data->copy();
       }
     };
   }
