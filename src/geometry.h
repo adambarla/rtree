@@ -103,19 +103,6 @@ namespace geometry
       return ret - subtract;
     }
 
-    /**
-     * Calculates the area that needs to be added to the box, so it covers the entry.
-     *
-     * If the return value is 0 the entry is already contained in the box.
-     * @param entry
-     * @return area
-     */
-    double area_covered_by_expansion(const T &entry) const
-    {
-      // TODO implement calculation of the expanded area (see definition)
-      return 0;
-    }
-
   private:
     T l, h;
     bool empty;

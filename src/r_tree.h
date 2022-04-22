@@ -8,6 +8,7 @@
 #include <memory>
 #include <experimental/filesystem>
 #include <unordered_set>
+#include <fstream>
 #include "geometry.h"
 #include "algorithm.h"
 
@@ -15,28 +16,35 @@
 
 namespace rtree
 {
+  using id_t = size_t;
   /**
-   *
-   * @tparam T type of data in the r-tree
-   * @tparam M maximum number of entries that fit to one node
-   * @tparam m minimum number of entries in a node (default is M/2)
    * @tparam A class implementing a static function for node splitting
    */
   template<typename T,
-          const size_t M,
-          const size_t m = M / 2,
           class A = algorithm::linear>
   class Rtree
   {
   public:
 
-    /**
-     *
-     * @param path optional specification of the location where the r-tree index will be saved, base case is ./
-     */
-    explicit Rtree(std::experimental::filesystem::path path = "./")
-            : dest(std::move(path)), root(new leaf)
+    Rtree(size_t n, size_t page_size, std::experimental::filesystem::path path = "./rtree.bin") : tree_h({n, page_size, 0, 0})
     {
+      open_file(path);
+      file.write(std::reinterpret_pointer_cast<char *>(&tree_h), size_of(tree_h));
+      if(!file.good())
+        throw std::runtime_error("failed to create rtree");
+    }
+
+    Rtree(std::experimental::filesystem::path path = "./rtree.bin")
+    {
+      open_file(path);
+      file.read(std::reinterpret_pointer_cast<char *>(&tree_h), size_of(tree_h));
+      if(!file.good())
+        throw std::runtime_error("failed to read rtree");
+    }
+
+    ~Rtree()
+    {
+      file.close();
     }
 
     /**
@@ -67,10 +75,10 @@ namespace rtree
      */
     void insert(std::initializer_list<T> entries)
     {
-      insert(entries.begin(),entries.end());
+      insert(entries.begin(), entries.end());
     }
 
-    void insert(const T & entry)
+    void insert(const T &entry)
     {
       root->insert(entry);
     }
@@ -78,7 +86,7 @@ namespace rtree
     template<class It>
     void insert(It first, It last)
     {
-      while(first != last)
+      while (first != last)
         insert(*(first++));
     }
 
@@ -88,10 +96,16 @@ namespace rtree
 
   private:
 
+    enum type
+    {
+      LEAF,
+      NODE,
+    };
+
     class node
     {
     public:
-      node(std::shared_ptr<node> parent = nullptr) : parent(parent) {}
+      node(id_t id, std::shared_ptr<node> parent = nullptr) : id(id), parent(parent) {}
 
       /**
        * Function  recursively searches all child nodes which have a bonding box that overlaps with a given search area.
@@ -139,23 +153,28 @@ namespace rtree
           n->parent = new_node;
       }
 
-      virtual node * copy() const { return new node(parent); }
+      virtual node *copy() const { return new node(parent); }
 
       // TODO add find_leaf (or reuse choose leaf)
 
     protected:
-      geometry::box<T> bounds;
-      std::shared_ptr<node> parent;
+      struct __attribute__((packed)) header
+      {
+        type type;
+        size_t children;
+        id_t id;
+        id_t parent;
+      };
 
     private:
-      std::vector<std::shared_ptr<node>> children;
+      std::vector<id_t> children;
     };
 
     class leaf : public node
     {
     public:
 
-      leaf(std::shared_ptr<node> parent = nullptr) : node(parent)
+      leaf(id_t id, std::shared_ptr<node> parent = nullptr) : node(id, parent)
       {
       }
 
@@ -182,21 +201,36 @@ namespace rtree
         entries.push_back(entry);
         if (entries.size() <= M)
           return;
+        // get vector of boxes
+
         auto new_node = std::shared_ptr<Rtree::node>(A::template divide<node>(*this));
         this->parent->add(new_node);
       }
 
-      virtual node * copy() const { return new leaf(this->parent); }
+      virtual node *copy() const { return new leaf(this->parent); }
 
     private:
-      std::vector<T> entries;
+      std::vector<geometry::box<T>> entries;
     };
 
-    static_assert(m <= M / 2,
-                  "Minimum number of elements in an r-tree should be no more than half of the maximum number of "
-                  "elements.");
+    struct __attribute__((packed)) header
+    {
+      const size_t N;
+      const size_t PAGE_SIZE;
+      id_t root;
+      id_t size;
+    };
+
+    header tree_h;
     std::experimental::filesystem::path dest;
-    std::shared_ptr<node> root;
+    std::fstream file;
+
+    void open_file(std::experimental::filesystem::path path)
+    {
+      file.open(path);
+      if(!file.is_open())
+        throw std::invalid_argument("cannot open file at " + path.string());
+    }
 
   };
 }

@@ -9,7 +9,7 @@ using namespace geometry;
 
 int main()
 {
-  Rtree<point<int,2>,50> t;
+  Rtree t;
   box<point<int,2>> b;
   point<int,2> p{2,3};
   t.insert({{2,3},{1,2},p});
