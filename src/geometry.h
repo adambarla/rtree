@@ -123,37 +123,39 @@ namespace geometry
    * @tparam T
    * @tparam N
    */
-  template<typename T, const size_t N>
   class point
   {
   public:
 
-    point() = default;
+    point(size_t size) : N(size) {}
 
-    point(std::initializer_list<T> list)
+    point(std::vector<int> &&data) : coord(move(data)), N(data.size()) {}
+
+    point(std::initializer_list<int> list) : N(list.size())
     {
-      assert(list.size()==N);
       auto l_it = list.begin();
       auto c_it = coord.begin();
       for (size_t i = 0; i < N; ++i)
         *(c_it++) = *(l_it++);
     }
 
-    const T &operator[](size_t i) const { return coord[i]; }
+    const int &operator[](size_t i) const { return coord[i]; }
 
-    T &operator[](size_t i) { return coord[i]; }
+    int &operator[](size_t i) { return coord[i]; }
 
     bool operator<=(const point &p) const
     {
+      assert(N == p.size());
       for (size_t i = 0; i < N; i++)
         if (coord[i] <= p.coord[i])
           return false;
       return true;
     }
 
-    static size_t size() { return N; }
+    size_t size() const { return N; }
   private:
-    std::array<T, N> coord;
+    std::vector<int> coord;
+    const size_t N;
   };
 }
 #endif //R_TREE_GEOMETRY_H
