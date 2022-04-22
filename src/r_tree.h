@@ -150,18 +150,34 @@ namespace rtree
       NODE,
     };
 
-    struct node
+    struct __attribute__((packed)) tree_h
     {
-      struct __attribute__((packed)) header
-      {
-        type t;
-        size_t size;
-        id_t id;
-        id_t parent;
-      };
-      header node_h;
-      std::vector<id_t> children;
+      const size_t N;
+      const size_t PAGE_SIZE;
+      id_t root;
+      id_t size;
+    };
+
+    struct __attribute__((packed)) node_h
+    {
+      type t;
+      size_t size;
+      id_t id;
+      id_t parent;
+    };
+
+    class node
+    {
+    public:
+      node_h header;
       geometry::box<geometry::point> bounds;
+    private:
+      std::vector<id_t> children;
+    };
+
+    class leaf : public node{
+    private:
+      std::vector<geometry::point> points;
     };
 
     std::shared_ptr<node> read_node(id_t id)
@@ -169,15 +185,50 @@ namespace rtree
       if (!file.is_open())
         throw std::runtime_error("failed to read node");
       node *n = new node;
-      file.read(std::reinterpret_pointer_cast<char *>(&(n->node_h)), sizeof(n->node_h));
+      file.read((char *)(&(n->node_h)), sizeof(n->node_h));
 
       n->children = std::vector<id_t>(n->node_h.size);
       for (size_t i = 0; i < n->node_h.size; ++i)
-        file.read(std::reinterpret_pointer_cast<char *>(&(n->children[i])), sizeof(n->children[i]));
+        file.read((char *)(&(n->children[i])), sizeof(n->children[i]));
 
       std::vector<int> l,h;
       int tmp;
-      file.read((char *)(&tmp), sizeof(tmp));
+      for(size_t i = 0; i < tree_h.N; ++i)
+      {
+        file.read((char *) (&tmp), sizeof(tmp));
+        l.push_back(tmp);
+      }
+      for(size_t i = 0; i < tree_h.N; ++i)
+      {
+        file.read((char *) (&tmp), sizeof(tmp));
+        h.push_back(tmp);
+      }
+      n->bounds = geometry::box<geometry::point>(geometry::point(move(l)),geometry::point(move(h)));
+      return n;
+    }
+
+    void save_node(std::shared_ptr<node> n)
+    {
+      if (!file.is_open())
+        throw std::runtime_error("failed to save node");
+      file.read((char *)(&(n->node_h)), sizeof(n->node_h));
+
+      n->children = std::vector<id_t>(n->node_h.size);
+      for (size_t i = 0; i < n->node_h.size; ++i)
+        file.read((char *)(&(n->children[i])), sizeof(n->children[i]));
+
+      std::vector<int> l,h;
+      int tmp;
+      for(size_t i = 0; i < tree_h.N; ++i)
+      {
+        file.read((char *) (&tmp), sizeof(tmp));
+        l.push_back(tmp);
+      }
+      for(size_t i = 0; i < tree_h.N; ++i)
+      {
+        file.read((char *) (&tmp), sizeof(tmp));
+        h.push_back(tmp);
+      }
       n->bounds = geometry::box<geometry::point>(geometry::point(move(l)),geometry::point(move(h)));
     }
 
@@ -210,13 +261,8 @@ namespace rtree
       this->parent->add(new_node);
     }
 
-    struct __attribute__((packed)) header
-    {
-      const size_t N;
-      const size_t PAGE_SIZE;
-      id_t root;
-      id_t size;
-    };
+
+
 
     header tree_h;
     std::experimental::filesystem::path dest;
@@ -249,7 +295,7 @@ namespace rtree
         queue.pop_front();
       }
       //load the wanted node and save it to the cache
-      std::shared_ptr<node> inserted = read_from_file(id);
+      std::shared_ptr<node> inserted = read_node(id);
       queue.push_back(id);
       cache[id] = inserted;
       return inserted;
