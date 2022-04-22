@@ -219,7 +219,7 @@ namespace rtree
      */
     std::vector<T> search(const geometry::box<T> &S) const
     {
-      std::vector<point> result;
+      std::vector<T> result;
       root->search_recursive(result, S);
       return result;
     }
@@ -233,7 +233,7 @@ namespace rtree
      * @see rtree::Rtree::node::choose_leaf
      * @see rtree::Rtree::leaf::choose_leaf
      */
-    void insert(const point &entry)
+    void insert(const T &entry)
     {
       root->insert(entry);
       // TODO if the insert causes root to split create new root node
@@ -253,7 +253,7 @@ namespace rtree
        * @param result vector containing entries that were found in the search area
        * @param S bonding box defining area to be searched
        */
-      virtual void search_recursive(std::vector<point> &result, const box &S) const
+      virtual void search_recursive(std::vector<T> &result, const geometry::box<T> &S) const
       {
         if (this->bounds.overlaps(S))
           for (const auto &child: this->children)
@@ -265,7 +265,7 @@ namespace rtree
        * @param entry data to be inserted
        * @return pointer to the leaf node to which the data can be inserted
        */
-      virtual void insert(const point &entry)
+      virtual void insert(const T &entry)
       {
         double min = INFINITY;
         std::shared_ptr<node> best = nullptr;
@@ -288,16 +288,18 @@ namespace rtree
         // check for overflow of the node
         if (children.size() <= M)
           return;
-        auto new_node = std::shared_ptr<Rtree::node>(new Rtree::node(A::template divide<Rtree::node>(children)));
+        auto new_node = std::shared_ptr<Rtree::node>(Rtree::node(A::template divide<Rtree::node>(this)));
         // change parent for all children of the new node
         for (const auto &n: new_node->children)
           n->parent = new_node.get();
       }
 
+      virtual node * copy() const { return new node(parent); }
+
       // TODO add find_leaf (or reuse choose leaf)
 
     protected:
-      box bounds;
+      geometry::box<T> bounds;
       std::shared_ptr<node> parent;
 
     private:
@@ -307,12 +309,8 @@ namespace rtree
     class leaf : public node
     {
     public:
-      /**
-       * Constructor for node splitting for easy construction from vector of points.
-       * @param points
-       */
-      leaf(std::vector<point> &&points = std::vector<point>(),
-           std::shared_ptr<node> parent = nullptr) : node(parent), entries(move(points))
+
+      leaf(std::shared_ptr<node> parent = nullptr) : node(parent)
       {
       }
 
@@ -321,7 +319,7 @@ namespace rtree
        * @param result vector containing entries that were found in the search area
        * @param S bonding box defining area to be searched
        */
-      void search_recursive(std::vector<point> &result, const box &S) const override
+      void search_recursive(std::vector<T> &result, const geometry::box<T> &S) const override
       {
         if (this->bounds.overlaps(S))
           for (auto const &entry: entries)
@@ -334,17 +332,19 @@ namespace rtree
        * @param entry
        * @return nullpointer, the parent class will return the
        */
-      void insert(const point &entry) override
+      void insert(const T &entry) override
       {
         entries.push_back(entry);
         if (entries.size() <= M)
           return;
-        auto new_node = std::shared_ptr<Rtree::node>(new leaf(A::template divide<point>(entries), this->parent));
+        auto new_node = std::shared_ptr<Rtree::node>(new leaf(A::template divide<T>(entries), this->parent));
         this->parent->add(new_node);
       }
 
+      virtual node * copy() const { return new leaf(this->parent); }
+
     private:
-      std::vector<point> entries;
+      std::vector<T> entries;
     };
 
     static_assert(m <= M / 2,
