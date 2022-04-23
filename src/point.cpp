@@ -76,8 +76,6 @@ void geometry::point::print_self(std::ostream & out) const {
 
 geometry::box geometry::point::get_box() {
     return geometry::box(*this);
-
-
 }
 
 std::ostream& operator<<(std::ostream& os, const geometry::point& pt)

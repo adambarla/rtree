@@ -82,6 +82,8 @@ namespace geometry
 
     size_t size_in_file() const;
 
+    void expand(const geometry::box& newBox);
+
   private:
     point l, h;
     bool empty;

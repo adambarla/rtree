@@ -95,3 +95,11 @@ double geometry::box::calculate_area() const
     a *= (h[i] - l[i]);
   return a;
 }
+
+
+void geometry::box::expand(const geometry::box &newBox) {
+    for(int i = 0; i < l.size(); i++)
+        l[i] = std::min(l[i], newBox.l[i]);
+    for(int i = 0; i < h.size(); i++)
+        h[i] = std::max(h[i], newBox.h[i]);
+}

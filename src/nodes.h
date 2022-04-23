@@ -54,6 +54,10 @@ public:
     return children;
   }
 
+  geometry::box get_box() const{
+      return bounds;
+  }
+
 protected:
   std::vector<id_t> children;
 };

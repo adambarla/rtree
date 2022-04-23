@@ -30,15 +30,15 @@ namespace algorithm
   {
   private:
 
-    template<typename T, const size_t m, typename I>
-    static std::pair<size_t, size_t> pickSeeds(const T &data)
+    template<typename T>
+    static std::pair<size_t, size_t> pickSeeds(const std::vector<T> &data)
     {
       size_t size = data.size();
       double maxScore = -std::numeric_limits<double>::infinity();
       std::pair<size_t, size_t> bestPair(SIZE_MAX, SIZE_MAX);
       for (size_t i = 0; i < size; i++)
       {
-        geometry::box<I> box1 = data[i]->get_box();
+        geometry::box box1 = data[i]->get_box();
         for (size_t j = 0; j < size; j++)
         {
           geometry::box box2 = data[j]->get_box();
@@ -53,8 +53,8 @@ namespace algorithm
       return bestPair;
     }
 
-    template<typename T, const size_t m, typename I>
-    static int pickNext(const T &data, const geometry::box<I> &box1, const geometry::box<I> &box2, const
+    template<typename T>
+    static int pickNext(const std::vector<T> &data, const geometry::box &box1, const geometry::box &box2, const
     std::unordered_set<int> &unassigned)
     {
       double maxDiff = -std::numeric_limits<double>::infinity();
@@ -65,7 +65,7 @@ namespace algorithm
         {
           double d1 = box1.area_covered_by_expansion(data[i]->get_box());
           double d2 = box2.area_covered_by_expansion(data[i]->get_box());
-          double diff = abs(d1 - d2);
+          double diff = std::abs(d1 - d2);
           if (diff > maxDiff)
           {
             maxDiff = diff;
@@ -82,8 +82,8 @@ namespace algorithm
     * @param data vector of T types
     * @return new vector containing some of the entries from the original vector, from which they are removed
     */
-    template<typename T>
-    static std::tuple<std::vector<T>, std::vector<T>> divide(std::vector<T>& data, size_t m)
+    template<typename T, const size_t m>
+    static std::tuple<std::vector<T>, std::vector<T>> divide(std::vector<T>& data)
     {
       //checking the input
       assert(data.size() >= 2 * m);
@@ -105,8 +105,8 @@ namespace algorithm
       group2.insert(seeds.second);
 
       //each group gets created its own box based on its seed
-      geometry::box<I> box1 = data[seeds.first]->get_box();
-      geometry::box<I> box2 = data[seeds.second]->get_box();
+      geometry::box box1 = data[seeds.first]->get_box();
+      geometry::box box2 = data[seeds.second]->get_box();
 
       //we will be adding elements until all are added or until something else happens
       while (unassigned.size() != 0)
@@ -168,24 +168,17 @@ namespace algorithm
         }
         unassigned.erase(chosen);
       }
-
       //moves all the elements from sets to vectors
-      std::vector<std::shared_ptr<T>> output;
-      std::vector<std::shared_ptr<T>> dataChanged;
+      std::vector<T> output1;
+      std::vector<T> output2;
       for (int i = 0; i < data.size(); i++)
       {
-        if (group1.find(i) != group1.end())
-          output.push_back(data[i]);
+        if(group1.find(i) != group1.end())
+          output1.emplace_back(data[i]);
         else
-          dataChanged.push_back(data[i]);
+          output2.emplace_back(data[i]);
       }
-      //moves one group to teh parameter vector and the other to be returned
-      //the boxes are forgotten, we do not consider them neede, they can be calculated fairly easily
-      data.clear();
-      for (auto const &x: dataChanged)
-        data.push_back(x);
-//          return output;
-      return data.copy();
+      return {output1, output2};
     }
   };
 }
