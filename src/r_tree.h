@@ -143,7 +143,7 @@ namespace rtree
                           const std::shared_ptr<node> &parent,
                           const geometry::point &entry)
     {
-      std::shared_ptr<node> best = choose_child(n->get_children());
+      std::shared_ptr<node> best = choose_child(n->get_children(),entry);
       if (!best)
         n->insert(entry);
       else
@@ -171,13 +171,14 @@ namespace rtree
 
     }
 
-    std::shared_ptr<node> choose_child(const std::vector<std::shared_ptr<node>> &children,
+    std::shared_ptr<node> choose_child(const std::vector<size_t> &children,
                                        const geometry::point &entry)
     {
       std::shared_ptr<node> best_node = nullptr;
       double best_area = std::numeric_limits<double>::infinity();
-      for (const auto &child_node: children)
+      for (const auto &child: children)
       {
+        std::shared_ptr<node> child_node = dao->get_node(child);
         double tmp_area = child_node->bounds.area_covered_by_expansion(entry);
         if (best_area > tmp_area
             || (best_area == tmp_area && best_node->bounds.get_area() > child_node->bounds.get_area())
