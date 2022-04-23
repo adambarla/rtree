@@ -2,7 +2,7 @@
 #define R_TREE_NODES_H
 
 #include <cstdlib>
-#include "geometry.h"
+#include "box.h"
 
 class node
 {

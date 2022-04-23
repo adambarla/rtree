@@ -12,7 +12,7 @@
 #include <unordered_map>
 #include <queue>
 #include "nodes.h"
-#include "geometry.h"
+#include "box.h"
 #include "algorithm.h"
 
 // reference https://dl.acm.org/doi/epdf/10.1145/971697.602266

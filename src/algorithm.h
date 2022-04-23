@@ -4,7 +4,7 @@
 #include <cstdlib>
 #include <limits>
 #include <memory>
-#include "geometry.h"
+#include "box.h"
 
 namespace algorithm
 {
@@ -82,7 +82,8 @@ namespace algorithm
     * @param data vector of T types
     * @return new vector containing some of the entries from the original vector, from which they are removed
     */
-    static std::tuple<std::shared_ptr<node>, std::shared_ptr<node>> divide(const node &n, size_t m )
+    template<typename T>
+    static std::tuple<std::vector<T>, std::vector<T>> divide(std::vector<T>& data, size_t m)
     {
       //checking the input
       assert(data.size() >= 2 * m);
