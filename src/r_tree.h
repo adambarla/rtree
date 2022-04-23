@@ -10,7 +10,7 @@
 #include <unordered_set>
 #include <fstream>
 #include <unordered_map>
-#include <list>
+#include <queue>
 #include "nodes.h"
 #include "geometry.h"
 #include "algorithm.h"
@@ -237,8 +237,10 @@ namespace rtree
         return;
 
       std::shared_ptr<node> node_1, node_2;
-      auto std::tie(node_1, node_2) = A::divide(*this,min_size);
-      // TODO
+      std::tie(node_1, node_2) = A::divide(*this, min_size);
+
+      cache[n->header.id] = node_1;
+
       this->parent->add(new_node);
     }
 
@@ -265,32 +267,31 @@ namespace rtree
     tree_h tree_header;
     std::experimental::filesystem::path dest;
     std::fstream file;
-    std::size_t cache_max;
+    std::size_t cache_max = 5; // 2000
     std::unordered_map<id_t, std::shared_ptr<node>> cache;
-    std::list<id_t> queue;
+    std::queue<id_t> queue;
 
     std::shared_ptr<node> get_node(id_t id)
     {
       //if such an element exist inside, simply return it and move the id to the back of the queue
       if (cache.find(id) != cache.end())
-      {
-        queue.remove(id);
-        queue.push_back(id);
         return cache.at(id);
-      }
+
       //the node is not loaded, therefore we need to load it
       //if there is no space in the cache, remove the one not accessed for the longest
-      if (cache.size() == cache_max)
+      if (cache.size() >= cache_max)
       {
+        save_node(queue.front());
+        queue.pop();
         cache.erase(queue.front());
-        queue.pop_front();
       }
       //load the wanted node and save it to the cache
-      std::shared_ptr<node> inserted = read_node(id);
-      queue.push_back(id);
-      cache[id] = inserted;
-      return inserted;
+      queue.push(id);
+      return cache[id] = read_node(id);
     }
+
+
+
   };
 }
 
