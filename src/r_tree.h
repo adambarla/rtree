@@ -187,6 +187,18 @@ namespace rtree
       {
         return children;
       }
+      virtual void load(node_h &&h, geometry::box<geometry::point> && b, std::fstream &s, size_t dimension)
+      {
+        header = std::move(h);
+        bounds = std::move(b);
+        id_t tmp;
+        children.clear();
+        for (size_t i = 0; i < header.size; ++i)
+        {
+          s.read((char *) (&tmp), sizeof(tmp));
+          children.push_back(tmp);
+        }
+      }
     private:
       std::vector<id_t> children;
     };
@@ -204,6 +216,24 @@ namespace rtree
       {
         return {};
       }
+      void load(node_h &&h, geometry::box<geometry::point> && b, std::fstream &s, size_t dimension) override
+      {
+        this->header = std::move(h);
+        this->bounds = std::move(b);
+
+        this->points.clear();
+        for (size_t i = 0; i < this->header.size; ++i)
+        {
+          int tmp;
+          std::vector<int> tmp_point;
+          for (size_t j = 0; j < dimension; ++j)
+          {
+            file.read((char *) (&tmp), sizeof(tmp));
+            tmp_point.push_back(tmp);
+          }
+          points.emplace_back(tmp_point);
+        }
+      }
     private:
       std::vector<geometry::point> points;
     };
@@ -212,27 +242,28 @@ namespace rtree
     {
       if (!file.is_open())
         throw std::runtime_error("failed to read node");
-      node *n = new node;
-      file.read((char *) (&(n->node_h)), sizeof(n->node_h));
 
-      n->children = std::vector<id_t>(n->node_h.size);
-      for (size_t i = 0; i < n->node_h.size; ++i)
-        file.read((char *) (&(n->children[i])), sizeof(n->children[i]));
+      file.seekg(std::fstream::beg + id * tree_header.PAGE_SIZE);
+
+      node_h header;
+      file.read((char *) (&header), sizeof(header));
+      std::shared_ptr<node> n(header.t == NODE ? new node() : new leaf());
 
       std::vector<int> l, h;
       int tmp;
-      for (size_t i = 0; i < tree_h.N; ++i)
+      for (size_t i = 0; i < tree_header.N; ++i)
       {
         file.read((char *) (&tmp), sizeof(tmp));
         l.push_back(tmp);
       }
-      for (size_t i = 0; i < tree_h.N; ++i)
+      for (size_t i = 0; i < tree_header.N; ++i)
       {
         file.read((char *) (&tmp), sizeof(tmp));
         h.push_back(tmp);
       }
-      n->bounds = geometry::box<geometry::point>(geometry::point(move(l)), geometry::point(move(h)));
-      return n;
+      auto bounds = geometry::box<geometry::point>(geometry::point(move(l)), geometry::point(move(h)));
+
+      n->load(header, bounds, file, tree_header.N);
     }
 
     void save_node(std::shared_ptr<node> n)
@@ -258,6 +289,7 @@ namespace rtree
         h.push_back(tmp);
       }
       n->bounds = geometry::box<geometry::point>(geometry::point(move(l)), geometry::point(move(h)));
+      return n;
     }
 
     /**
@@ -289,7 +321,7 @@ namespace rtree
       this->parent->add(new_node);
     }
 
-    header tree_h;
+    tree_h tree_header;
     std::experimental::filesystem::path dest;
     std::fstream file;
     std::size_t cache_max;
