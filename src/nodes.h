@@ -21,14 +21,17 @@ public:
     id_t id;
   };
 
-  node(id_t id,  type t) : header({t, 0, id}) {}
+  node(id_t id, type t = NONE) : header({t, 0, id}) {}
 
   node_h header;
   geometry::box bounds;
 
   virtual std::shared_ptr<node> copy() const = 0;
   virtual void add_points(std::vector<geometry::point> &result, const geometry::box &S) const = 0;
-  virtual void insert(const geometry::point &p) = 0;
+  virtual void insert(const geometry::point &p)
+  {
+    ++header.size;
+  }
   virtual void load(node_h h, std::fstream &s)
   {
     bounds.load(s);
@@ -55,8 +58,9 @@ public:
 
   inner_node(id_t id = 0) : node(id, INNER) {}
 
-  std::shared_ptr<node> copy() const override{
-    return std::shared_ptr<node>((node*)new inner_node()) ;
+  std::shared_ptr<node> copy() const override
+  {
+    return std::shared_ptr<node>((node *) new inner_node(header.id));
   }
   void add_points(std::vector<geometry::point> &result, const geometry::box &S) const override {}
   void insert(const geometry::point &p) override {}
@@ -82,6 +86,10 @@ public:
       s.write((char *) (&tmp), sizeof(tmp));
     }
   }
+  void add_child(id_t child)
+  {
+    children.push_back(child);
+  }
 };
 
 class leaf_node : public node
@@ -89,8 +97,9 @@ class leaf_node : public node
 public:
   leaf_node(id_t id = 0) : node(id, LEAF) {}
 
-  std::shared_ptr<node> copy() const override{
-    return std::shared_ptr<node>((node*)new leaf_node()) ;
+  std::shared_ptr<node> copy() const override
+  {
+    return std::shared_ptr<node>((node *) new leaf_node(header.id));
   }
 
   /**
@@ -105,12 +114,15 @@ public:
         if (S.contains(p))
           result.push_back(p);
   }
-  void insert(const geometry::point &p) override { points.emplace_back(p); }
+  void insert(const geometry::point &p) override
+  {
+    points.emplace_back(p);
+  }
   size_t size() const override { return points.size(); }
   size_t maximum_size(size_t PAGE_SIZE) const override
   {
     assert(points.empty());
-    return  (PAGE_SIZE - sizeof(node_h) - bounds.size_in_file()) / points[0].size_in_file();
+    return (PAGE_SIZE - sizeof(node_h) - bounds.size_in_file()) / points[0].size_in_file();
   }
   void load(node_h h, std::fstream &s) override
   {
