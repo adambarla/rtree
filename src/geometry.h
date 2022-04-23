@@ -164,7 +164,7 @@ namespace geometry
     static size_t size() { return N; }
   private:
     std::vector<int> coord;
-    const size_t N;
+    size_t N;
   };
 }
 #endif //R_TREE_GEOMETRY_H
