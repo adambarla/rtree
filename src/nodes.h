@@ -45,8 +45,14 @@ public:
   {
     return (PAGE_SIZE - sizeof(node_h) - bounds.size_in_file()) / sizeof(id_t);
   }
-  virtual size_t size() const { return children.size(); }
-  const std::vector<id_t> &get_children() const { return children; }
+  virtual size_t size() const
+  {
+    return children.size();
+  }
+  const std::vector<id_t> &get_children() const
+  {
+    return children;
+  }
 
 protected:
   std::vector<id_t> children;
@@ -102,11 +108,6 @@ public:
     return std::shared_ptr<node>((node *) new leaf_node(header.id));
   }
 
-  /**
-    * Function finds entries that belong to the search area and adds them to result.
-    * @param result vector containing entries that were found in the search area
-    * @param S bonding box defining area to be searched
-    */
   void add_points(std::vector<geometry::point> &result, const geometry::box &S) const override
   {
     if (this->bounds.overlaps(S))
@@ -118,7 +119,10 @@ public:
   {
     points.emplace_back(p);
   }
-  size_t size() const override { return points.size(); }
+  size_t size() const override
+  {
+    return points.size();
+  }
   size_t maximum_size(size_t PAGE_SIZE) const override
   {
     assert(points.empty());

@@ -13,6 +13,7 @@
 #include <queue>
 #include "nodes.h"
 #include "box.h"
+#include "point.h"
 #include "algorithm.h"
 
 // reference https://dl.acm.org/doi/epdf/10.1145/971697.602266
@@ -108,7 +109,7 @@ namespace rtree
       //try slowly increasing this area until there are at least k elements inside other than entry
       //this is the area we will be searching for
       std::vector<geometry::point> returned;
-      geometry::point near = getNear(entry);
+      geometry::point near = getear(entry);
       double distance = entry.getDistance(near);
       while (returned.size() <= k)
       {
@@ -158,6 +159,14 @@ namespace rtree
       id_t size;
     };
 
+    tree_h tree_header;
+    std::experimental::filesystem::path dest;
+    std::fstream file;
+    std::size_t cache_max = 5; // 2000
+    std::unordered_map<id_t, std::shared_ptr<node>> cache;
+    std::queue<id_t> queue;
+
+
     void open_file(std::experimental::filesystem::path path)
     {
       file.open(path);
@@ -165,19 +174,11 @@ namespace rtree
         throw std::invalid_argument("cannot open file at " + path.string());
     }
 
-    /**
-     * Function moves the input indicator in the file so the page with id can be read
-     * @param id
-     */
     void seek_write(id_t id)
     {
       file.seekp(std::fstream::beg + sizeof(tree_header) + id * tree_header.PAGE_SIZE);
     }
 
-    /**
-     * Function moves the output indicator in the file so the page with id can be read
-     * @param id
-     */
     void seek_read(id_t id)
     {
       file.seekg(std::fstream::beg + sizeof(tree_header) + id * tree_header.PAGE_SIZE);
@@ -207,12 +208,6 @@ namespace rtree
       n->save(file);
     }
 
-    /**
-     *
-     * @param curr
-     * @param result
-     * @param S
-     */
     void search_recursive(const std::shared_ptr<node> &curr,
                           std::vector<geometry::point> &result,
                           const geometry::box &S)
@@ -222,11 +217,6 @@ namespace rtree
         search_recursive(get_node(child), result, S);
     }
 
-    /**
-     * Inserts the leaf node to itself
-     * @param entry
-     * @return nullpointer, the parent class will return the
-     */
     void insert_recursive(const std::shared_ptr<node> &n,
                           const std::shared_ptr<node> &parent,
                           const geometry::point&entry)
@@ -281,13 +271,6 @@ namespace rtree
       }
       return best_node;
     }
-
-    tree_h tree_header;
-    std::experimental::filesystem::path dest;
-    std::fstream file;
-    std::size_t cache_max = 5; // 2000
-    std::unordered_map<id_t, std::shared_ptr<node>> cache;
-    std::queue<id_t> queue;
 
     std::shared_ptr<node> get_node(id_t id)
     {
