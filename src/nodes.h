@@ -129,11 +129,6 @@ class leaf_node : public node
 public:
   leaf_node(size_t id = 0) : node(id, LEAF) {}
 
-  std::shared_ptr<node> copy() const override
-  {
-    return std::shared_ptr<node>((node *) new leaf_node(header.id));
-  }
-
   void add_points(std::vector<geometry::point> &result, const geometry::box &S) const override
   {
     if (this->bounds.overlaps(S))
