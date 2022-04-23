@@ -3,6 +3,7 @@
 
 #include <cstdlib>
 #include <fstream>
+#include <ostream>
 #include <array>
 #include <cassert>
 #include <utility>
@@ -74,9 +75,24 @@ namespace geometry
       return sizeof(N) + N * sizeof(int);
     }
 
+      void print_self(std::ostream & out) const {
+          out << "{";
+          for(int i = 0; i < N; i++){
+              if(i==0)
+                  out << coord[i];
+              else
+                  out << "," << coord[i];
+          }
+          out << "}";
+      }
+
   private:
     std::vector<int> coord;
     size_t N;
+
+
+
+
   };
 
   /**
@@ -224,4 +240,13 @@ namespace geometry
     }
   };
 }
+
+std::ostream& operator<<(std::ostream& os, const geometry::point& pt)
+{
+    pt.print_self(os);
+    return os;
+}
+
+
+
 #endif //R_TREE_GEOMETRY_H
