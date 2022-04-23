@@ -290,9 +290,10 @@ namespace rtree
       return cache[id] = read_node(id);
     }
 
-    void add_node(std::shared_ptr<node> node){
+    id_t add_node(std::shared_ptr<node> node){
         node->header.id = tree_header.size++;
         update_node(node);
+        return node->header.id;
     }
 
     void update_node(std::shared_ptr<node> node){
