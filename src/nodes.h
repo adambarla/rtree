@@ -4,14 +4,11 @@
 #include <cstdlib>
 #include "geometry.h"
 
-
-
 enum type
 {
   LEAF,
   NODE,
 };
-
 
 struct __attribute__((packed)) node_h
 {
@@ -24,8 +21,9 @@ struct __attribute__((packed)) node_h
 class node
 {
 public:
+  node(id_t id, id_t parent = 0) : header({NODE, 0, id, parent}) {}
   node_h header;
-  geometry::box<geometry::point> bounds;
+  geometry::box bounds;
   virtual void add_points(std::vector<geometry::point> &result, const geometry::box<geometry::point> &S) const
   {
   }
@@ -33,33 +31,36 @@ public:
   {
     return children;
   }
-  virtual void load(node_h &&h, geometry::box<geometry::point> && b, std::fstream &s, size_t dimension)
+  virtual void load(node_h h, std::fstream &s)
   {
-    header = std::move(h);
-    bounds = std::move(b);
+    header = h;
     id_t tmp;
     children.clear();
+    load_common(s);
     for (size_t i = 0; i < header.size; ++i)
     {
       s.read((char *) (&tmp), sizeof(tmp));
       children.push_back(tmp);
     }
   }
-protected:
-  void save_common(std::fstream &s, size_t dimenstion)
+  virtual void save(std::fstream & s) const
   {
-    s.write((char*)(&header),sizeof(header));
-
-    for (size_t i = 0; i < dimenstion; ++i)
+    save_common(s);
+    for (size_t i = 0; i < header.size; ++i)
     {
-      id_t tmp = bounds.[i];
-      s.write((char*)(&tmp),sizeof(tmp));
+      id_t tmp = children[i];
+      s.write((char *) (&tmp), sizeof(tmp));
     }
-    for (size_t i = 0; i < dimenstion; ++i)
-    {
-      s.write((char*)(&header),sizeof(header));
-      h.push_back(tmp);
-    }
+  }
+protected:
+  void load_common(std::fstream & s)
+  {
+    bounds.load(s);
+  }
+  void save_common(std::fstream &s) const
+  {
+    s.write((char *) (&header), sizeof(header));
+    bounds.save(s);
   }
 private:
   std::vector<id_t> children;
@@ -67,7 +68,9 @@ private:
 
 class leaf : public node
 {
-  void add_points(std::vector<geometry::point> &result, const geometry::box<geometry::point> &S) const override
+public:
+  leaf(id_t id, id_t parent = 0) : node(id, parent) { header.t = LEAF; }
+  void add_points(std::vector<geometry::point> &result, const geometry::box &S) const override
   {
     if (this->bounds.overlaps(S))
       for (auto const &p: points)
@@ -78,23 +81,23 @@ class leaf : public node
   {
     return {};
   }
-  void load(node_h &&h, geometry::box<geometry::point> && b, std::fstream &s, size_t dimension) override
+  void load(node_h h, std::fstream &s) override
   {
-    this->header = std::move(h);
-    this->bounds = std::move(b);
-
+    this->header = h;
     this->points.clear();
+    load_common(s);
     for (size_t i = 0; i < this->header.size; ++i)
     {
-      int tmp;
-      std::vector<int> tmp_point;
-      for (size_t j = 0; j < dimension; ++j)
-      {
-        file.read((char *) (&tmp), sizeof(tmp));
-        tmp_point.push_back(tmp);
-      }
-      points.emplace_back(tmp_point);
+      geometry::point p;
+      p.load(s);
+      points.push_back(p);
     }
+  }
+  void save(std::fstream & s) const override
+  {
+    save_common(s);
+    for (size_t i = 0; i < header.size; ++i)
+      points[i].save(s);
   }
 private:
   std::vector<geometry::point> points;

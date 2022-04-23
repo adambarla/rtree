@@ -41,7 +41,7 @@ namespace algorithm
         geometry::box<I> box1 = data[i]->get_box();
         for (size_t j = 0; j < size; j++)
         {
-          geometry::box<I> box2 = data[j]->get_box();
+          geometry::box box2 = data[j]->get_box();
           double score = box1.area_covered_by_union(box2);
           if (score > maxScore)
           {

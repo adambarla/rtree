@@ -172,23 +172,8 @@ namespace rtree
 
       node_h header;
       file.read((char *) (&header), sizeof(header));
-      std::shared_ptr<node> n(header.t == NODE ? new node() : new leaf());
-
-      std::vector<int> l, h;
-      int tmp;
-      for (size_t i = 0; i < tree_header.N; ++i)
-      {
-        file.read((char *) (&tmp), sizeof(tmp));
-        l.push_back(tmp);
-      }
-      for (size_t i = 0; i < tree_header.N; ++i)
-      {
-        file.read((char *) (&tmp), sizeof(tmp));
-        h.push_back(tmp);
-      }
-      auto bounds = geometry::box<geometry::point>(geometry::point(move(l)), geometry::point(move(h)));
-
-      n->load(header, bounds, file, tree_header.N);
+      std::shared_ptr<node> n(header.t == NODE ? new node(id) : new leaf(id));
+      n->load(header, file);
       return n;
     }
 

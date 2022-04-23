@@ -62,7 +62,7 @@ namespace geometry
       }
     }
 
-    void save(std::fstream & s) {
+    void save(std::fstream & s) const{
         s.write((char *)(&N),sizeof(N));
         s.write((char *) (coord.data()), sizeof(int));
     }
@@ -179,7 +179,7 @@ namespace geometry
       area = get_area();
     }
 
-    void save(std::fstream & s) {
+    void save(std::fstream & s) const {
       l.save(s);
       h.save(s);
     }
