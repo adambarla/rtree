@@ -48,6 +48,10 @@ namespace rtree
 
     ~Rtree()
     {
+      file.seekp(0);
+      file.write((char *) (&tree_header), sizeof(tree_header));
+      for(auto & n : cache)
+        save_node(n);
       file.close();
     }
 
@@ -82,16 +86,16 @@ namespace rtree
       insert(entries.begin(), entries.end());
     }
 
-    void insert(const geometry::point &entry)
-    {
-      // TODO
-    }
-
     template<class It>
     void insert(It first, It last)
     {
       while (first != last)
         insert(*(first++));
+    }
+
+    void insert(const geometry::point &entry)
+    {
+      insert_recursive(get_node(tree_header.root),std::shared_ptr<node>(),entry);
     }
 
     std::vector<geometry::point> find_nearest(const geometry::point &entry, const size_t k)
@@ -223,13 +227,15 @@ namespace rtree
      * @param entry
      * @return nullpointer, the parent class will return the
      */
-    void insert_recursive(const std::shared_ptr<node> &n, const geometry::point &entry)
+    void insert_recursive(const std::shared_ptr<node> &n,
+                          const std::shared_ptr<node> &parent,
+                          const geometry::point&entry)
     {
       std::shared_ptr<node> best = choose_child(n->get_children());
       if (!best)
         n->insert(entry);
       else
-        insert_recursive(best, entry);
+        insert_recursive(best,n, entry);
 
       size_t max_size = n->maximum_size(tree_header.PAGE_SIZE);
       size_t min_size = max_size * tree_header.FILL / 100.0;
@@ -238,10 +244,22 @@ namespace rtree
 
       std::shared_ptr<node> node_1, node_2;
       std::tie(node_1, node_2) = A::divide(*this, min_size);
+      update_node(node_1);
+      add_node(node_2);
 
-      cache[n->header.id] = node_1;
+      if(!parent)
+      {
+        auto * inner = new inner_node();
+        inner->add_child(node_1->header.id);
+        inner->add_child(node_2->header.id);
+        std::shared_ptr<node> new_root(inner);
+        tree_header.root = add_node(new_root);
 
-      this->parent->add(new_node);
+      }
+      else
+      {
+        ((inner_node*)(parent.get()))->add_child(node_2->header.id);
+      }
     }
 
     std::shared_ptr<node> choose_child(const std::vector<std::shared_ptr<node>> &children,
