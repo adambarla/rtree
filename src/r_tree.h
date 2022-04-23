@@ -63,8 +63,17 @@ namespace rtree
     std::vector<geometry::point> search(const geometry::box<geometry::point> &S) const
     {
       std::vector<geometry::point> result;
-      search_recursive(get_node(tree_h.root), result, S);
+      search_inner(get_node(tree_h.root), result, S);
       return result;
+    }
+
+    // add_points(std::vector<geometry::point> &result, const geometry::box<geometry::point> &S)
+    // virtual std::vector<id_t> get_children() const
+    void search_inner(std::shared_ptr<node> curr,std::vector<geometry::point>& result, const geometry::box<geometry::point> &S){
+        curr->add_points(result, S);
+        std::vector<id_t> children = curr->get_children();
+        for(auto const & child : children)
+            search_inner(get_node(child), result, S);
     }
 
     /**
@@ -174,7 +183,7 @@ namespace rtree
       virtual void add_points(std::vector<geometry::point> &result, const geometry::box<geometry::point> &S) const
       {
       }
-      virtual std::vector<id_t> get_children()
+      virtual std::vector<id_t> get_children() const
       {
         return children;
       }
@@ -184,14 +193,14 @@ namespace rtree
 
     class leaf : public node
     {
-      virtual void add_points(std::vector<geometry::point> &result, const geometry::box<geometry::point> &S) const override
+      void add_points(std::vector<geometry::point> &result, const geometry::box<geometry::point> &S) const override
       {
         if (this->bounds.overlaps(S))
           for (auto const &p: points)
             if (S.contains(p))
               result.push_back(p);
       }
-      virtual std::vector<id_t> get_children()
+      std::vector<id_t> get_children() const override
       {
         return {};
       }
