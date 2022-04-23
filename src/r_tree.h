@@ -184,9 +184,9 @@ namespace rtree
         throw std::runtime_error("failed to read node");
 
       seek_read(id);
-      node_h node_header;
+      node::node_h node_header{};
       file.read((char *) (&node_header), sizeof(node_header));
-      std::shared_ptr<node> n(node_header.t == NODE ? new node(id) : new leaf(id));
+      std::shared_ptr<node> n(node_header.t == node::type::INNER ? new inner_node(id) : new leaf_node(id));
       n->load(node_header, file);
       return n;
     }

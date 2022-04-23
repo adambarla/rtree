@@ -42,17 +42,18 @@ namespace geometry
     }
 
     size_t size() const { return N; }
-    double get_distance(const point & p) const{
+    double get_distance(const point &p) const
+    {
       double distance = 0;
       //euclidian distance will be used
-      for(size_t i = 0; i < N; i++)
+      for (size_t i = 0; i < N; i++)
         distance += abs((*this)[i] - p[i]);
       return sqrt(distance);
     }
 
-    void load(std::fstream & s)
+    void load(std::fstream &s)
     {
-      s.read((char *)(&N),sizeof(N));
+      s.read((char *) (&N), sizeof(N));
       coord.clear();
       int tmp;
       for (size_t j = 0; j < N; ++j)
@@ -62,16 +63,21 @@ namespace geometry
       }
     }
 
-    void save(std::fstream & s) const{
-        s.write((char *)(&N),sizeof(N));
-        s.write((char *) (coord.data()), sizeof(int));
+    void save(std::fstream &s) const
+    {
+      s.write((char *) (&N), sizeof(N));
+      s.write((char *) (coord.data()), sizeof(int));
+    }
+
+    size_t size_in_file() const
+    {
+      return sizeof(N) + N * sizeof(int);
     }
 
   private:
     std::vector<int> coord;
     size_t N;
   };
-
 
   /**
  * Bounds data of type T of N dimensions.
@@ -118,7 +124,7 @@ namespace geometry
      * Builds a bounding box from a lower and upper bound
      * @param p
      */
-    box(const point & p) : l(p), h(p), area(calculate_area())
+    box(const point &p) : l(p), h(p), area(calculate_area())
     {
     }
 
@@ -184,8 +190,7 @@ namespace geometry
       return area_covered_by_union(b) - area;
     }
 
-
-    void load(std::fstream & s)
+    void load(std::fstream &s)
     {
       l.load(s);
       h.load(s);
@@ -193,9 +198,15 @@ namespace geometry
       area = get_area();
     }
 
-    void save(std::fstream & s) const {
+    void save(std::fstream &s) const
+    {
       l.save(s);
       h.save(s);
+    }
+
+    size_t size_in_file() const
+    {
+      return 2 * l.size_in_file();
     }
 
   private:

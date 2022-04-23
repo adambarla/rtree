@@ -4,85 +4,90 @@
 #include <cstdlib>
 #include "geometry.h"
 
-enum type
-{
-  LEAF,
-  NODE,
-};
-
-struct __attribute__((packed)) node_h
-{
-  type t;
-  size_t size;
-  id_t id;
-  id_t parent;
-};
-
 class node
 {
 public:
-  node(id_t id, id_t parent = 0) : header({NODE, 0, id, parent}) {}
+  enum type
+  {
+    LEAF,
+    INNER,
+    NONE
+  };
+
+  struct __attribute__((packed)) node_h
+  {
+    type t;
+    size_t size;
+    id_t id;
+    id_t parent;
+  };
+
+  node(id_t id, id_t parent, type t) : header({t, 0, id, parent}) {}
+
   node_h header;
   geometry::box bounds;
 
-  /**
-     * Function finds entries that belong to the search area and adds them to result.
-     * @param result vector containing entries that were found in the search area
-     * @param S bonding box defining area to be searched
-     */
-  virtual void add_points(std::vector<geometry::point> &result, const geometry::box &S) const
-  {
-  }
-  const std::vector<id_t>& get_children() const
-  {
-    return children;
-  }
-  virtual void insert(const geometry::point & p)
-  {
-  }
-  virtual size_t size() const
-  {
-    return children.size();
-  }
+  virtual void add_points(std::vector<geometry::point> &result, const geometry::box &S) const = 0;
+  virtual void insert(const geometry::point &p) = 0;
   virtual void load(node_h h, std::fstream &s)
+  {
+    bounds.load(s);
+  }
+  virtual void save(std::fstream &s) const
+  {
+    s.write((char *) (&header), sizeof(header));
+    bounds.save(s);
+  }
+  virtual bool fits(size_t PAGE_SIZE) const = 0;
+
+  virtual size_t size() const { return children.size(); }
+  const std::vector<id_t> &get_children() const { return children; }
+
+protected:
+  std::vector<id_t> children;
+};
+
+class inner_node : public node
+{
+public:
+
+  inner_node(id_t id = 0, id_t parent = 0) : node(id, parent, INNER) {}
+
+  void add_points(std::vector<geometry::point> &result, const geometry::box &S) const override {}
+  void insert(const geometry::point &p) override {}
+
+  void load(node_h h, std::fstream &s) override
   {
     header = h;
     id_t tmp;
     children.clear();
-    load_common(s);
+    node::load(h, s);
     for (size_t i = 0; i < header.size; ++i)
     {
       s.read((char *) (&tmp), sizeof(tmp));
       children.push_back(tmp);
     }
   }
-  virtual void save(std::fstream &s) const
+  void save(std::fstream &s) const override
   {
-    save_common(s);
+    node::save(s);
     for (size_t i = 0; i < header.size; ++i)
     {
       id_t tmp = children[i];
       s.write((char *) (&tmp), sizeof(tmp));
     }
   }
-protected:
-  void load_common(std::fstream &s)
+  bool fits(size_t PAGE_SIZE) const override
   {
-    bounds.load(s);
+    size_t max = (PAGE_SIZE - sizeof(node_h) - bounds.size_in_file()) / sizeof(id_t);
+    return children.size() <= max;
   }
-  void save_common(std::fstream &s) const
-  {
-    s.write((char *) (&header), sizeof(header));
-    bounds.save(s);
-  }
-private:
-  std::vector<id_t> children;
 };
 
-class leaf : public node
+class leaf_node : public node
 {
 public:
-  leaf(id_t id, id_t parent = 0) : node(id, parent) { header.t = LEAF; }
+  leaf_node(id_t id, id_t parent = 0) : node(id, parent, LEAF) {}
 
   /**
     * Function finds entries that belong to the search area and adds them to result.
@@ -96,19 +101,19 @@ public:
         if (S.contains(p))
           result.push_back(p);
   }
-  void insert(const geometry::point & p) override
+  void insert(const geometry::point &p) override { points.emplace_back(p); }
+  size_t size() const override { return points.size(); }
+  bool fits(size_t PAGE_SIZE) const override
   {
-    points.emplace_back(p);
-  }
-  size_t size() const override
-  {
-    return points.size();
+    assert(points.empty());
+    size_t max = (PAGE_SIZE - sizeof(node_h) - bounds.size_in_file()) / points[0].size_in_file();
+    return points.size() <= max;
   }
   void load(node_h h, std::fstream &s) override
   {
     this->header = h;
     this->points.clear();
-    load_common(s);
+    node::load(h, s);
     for (size_t i = 0; i < this->header.size; ++i)
     {
       geometry::point p;
@@ -118,7 +123,7 @@ public:
   }
   void save(std::fstream &s) const override
   {
-    save_common(s);
+    node::save(s);
     for (size_t i = 0; i < header.size; ++i)
       points[i].save(s);
   }
