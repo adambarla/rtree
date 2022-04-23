@@ -291,6 +291,11 @@ namespace rtree
     }
 
     void add_node(std::shared_ptr<node> node){
+        node->header.id = tree_header.size++;
+        update_node(node);
+    }
+
+    void update_node(std::shared_ptr<node> node){
         if(cache.find(node->header.id) != cache.end())
             cache[node->header.id] = node;
         else{
