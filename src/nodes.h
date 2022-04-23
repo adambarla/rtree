@@ -3,6 +3,8 @@
 
 #include <cstdlib>
 #include "box.h"
+#include "dao.h"
+#include "algorithm.h"
 
 class node
 {
@@ -18,15 +20,14 @@ public:
   {
     type t;
     size_t size;
-    id_t id;
+    size_t id;
   };
 
-  node(id_t id, type t = NONE) : header({t, 0, id}) {}
+  node(size_t id, type t = NONE) : header({t, 0, id}) {}
 
   node_h header;
   geometry::box bounds;
 
-  virtual std::shared_ptr<node> copy() const = 0;
   virtual void add_points(std::vector<geometry::point> &result, const geometry::box &S) const = 0;
   virtual void insert(const geometry::point &p)
   {
@@ -43,42 +44,42 @@ public:
   }
   virtual size_t maximum_size(size_t PAGE_SIZE) const
   {
-    return (PAGE_SIZE - sizeof(node_h) - bounds.size_in_file()) / sizeof(id_t);
+    return (PAGE_SIZE - sizeof(node_h) - bounds.size_in_file()) / sizeof(size_t);
   }
   virtual size_t size() const
   {
     return children.size();
   }
-  const std::vector<id_t> &get_children() const
+  const std::vector<size_t> &get_children() const
   {
     return children;
   }
 
-  geometry::box get_box() const{
-      return bounds;
+  geometry::box get_box() const
+  {
+    return bounds;
   }
 
+  virtual std::shared_ptr<node> divide(std::shared_ptr<rtree_dao> dao, size_t min_size) = 0;
+
 protected:
-  std::vector<id_t> children;
+  std::vector<size_t> children;
+
 };
 
 class inner_node : public node
 {
 public:
 
-  inner_node(id_t id = 0) : node(id, INNER) {}
+  inner_node(size_t id = 0) : node(id, INNER) {}
 
-  std::shared_ptr<node> copy() const override
-  {
-    return std::shared_ptr<node>((node *) new inner_node(header.id));
-  }
   void add_points(std::vector<geometry::point> &result, const geometry::box &S) const override {}
   void insert(const geometry::point &p) override {}
 
   void load(node_h h, std::fstream &s) override
   {
     header = h;
-    id_t tmp;
+    size_t tmp;
     children.clear();
     node::load(h, s);
     for (size_t i = 0; i < header.size; ++i)
@@ -92,20 +93,41 @@ public:
     node::save(s);
     for (size_t i = 0; i < header.size; ++i)
     {
-      id_t tmp = children[i];
+      size_t tmp = children[i];
       s.write((char *) (&tmp), sizeof(tmp));
     }
   }
-  void add_child(id_t child)
+  void add_child(size_t child)
   {
     children.push_back(child);
+  }
+  std::shared_ptr<node> divide(std::shared_ptr<rtree_dao> dao, size_t min_size) override
+  {
+    std::vector<std::shared_ptr<node>> nodes, split1, split2;
+    for (size_t id: children)
+      nodes.emplace_back(dao->get_node(id));
+    std::tie(split1, split2) = algorithm::quadratic::divide<std::shared_ptr<node>>(nodes, min_size);
+
+    fill(split1);
+
+    auto *new_node = new inner_node(header.id);
+    new_node->fill(split2);
+    return std::shared_ptr<node>((node*)new_node);
+  }
+private:
+  void fill(const std::vector<std::shared_ptr<node>> & v)
+  {
+    children.clear();
+    for(const auto & n : v)
+      children.push_back(n->header.id);
+    header.size = children.size();
   }
 };
 
 class leaf_node : public node
 {
 public:
-  leaf_node(id_t id = 0) : node(id, LEAF) {}
+  leaf_node(size_t id = 0) : node(id, LEAF) {}
 
   std::shared_ptr<node> copy() const override
   {

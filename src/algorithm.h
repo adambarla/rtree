@@ -3,8 +3,10 @@
 
 #include <cstdlib>
 #include <limits>
+#include <unordered_set>
 #include <memory>
 #include "box.h"
+
 
 namespace algorithm
 {
@@ -82,8 +84,8 @@ namespace algorithm
     * @param data vector of T types
     * @return new vector containing some of the entries from the original vector, from which they are removed
     */
-    template<typename T, const size_t m>
-    static std::tuple<std::vector<T>, std::vector<T>> divide(std::vector<T>& data)
+    template<typename T>
+    static std::tuple<std::vector<T>, std::vector<T>> divide(std::vector<T>& data, const size_t m)
     {
       //checking the input
       assert(data.size() >= 2 * m);
@@ -94,7 +96,7 @@ namespace algorithm
       std::unordered_set<size_t> group2;
 
       //making all elements in vector unassigned
-      for (size_t i = 0; i < data->size(); i++)
+      for (size_t i = 0; i < data.size(); i++)
         unassigned.insert(i);
 
       //picking two seeds and adding them to ther own groups

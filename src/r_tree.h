@@ -6,54 +6,33 @@
 #include <vector>
 #include <array>
 #include <memory>
-#include <experimental/filesystem>
-#include <unordered_set>
-#include <fstream>
-#include <unordered_map>
-#include <queue>
+
 #include "nodes.h"
 #include "box.h"
 #include "point.h"
 #include "algorithm.h"
+#include "dao.h"
 
 // reference https://dl.acm.org/doi/epdf/10.1145/971697.602266
 
 namespace rtree
 {
-  using id_t = size_t;
-
   /**
    * @tparam A class implementing a static function for node splitting
    */
-  template<class A = algorithm::quadratic>
   class Rtree
   {
   public:
 
-    Rtree(size_t n, size_t page_size, double fill = 0, std::experimental::filesystem::path path = "./rtree.bin") :
-            tree_h{n, page_size, fill, 0, 0}
+    Rtree(size_t n, size_t page_size, double fill = 0, std::experimental::filesystem::path path = "./rtree.bin")
+            : dao(new rtree_dao(path))
     {
-      open_file(path);
-      file.write((char *) (&tree_header), sizeof(tree_header));
-      if (!file.good())
-        throw std::runtime_error("failed to create rtree");
+      dao->header = {n, page_size, fill, 0, 0};
     }
 
     Rtree(std::experimental::filesystem::path path = "./rtree.bin")
+            : dao(new rtree_dao(path))
     {
-      open_file(path);
-      file.read((char *) (&tree_header), sizeof(tree_header));
-      if (!file.good())
-        throw std::runtime_error("failed to read rtree");
-    }
-
-    ~Rtree()
-    {
-      file.seekp(0);
-      file.write((char *) (&tree_header), sizeof(tree_header));
-      for(auto & n : cache)
-        save_node(n);
-      file.close();
     }
 
     /**
@@ -69,7 +48,7 @@ namespace rtree
     std::vector<geometry::point> search(const geometry::box &S) const
     {
       std::vector<geometry::point> result;
-      search_recursive(get_node(tree_header.root), result, S);
+      search_recursive(dao->get_node(dao->header.root), result, S);
       return result;
     }
 
@@ -96,7 +75,7 @@ namespace rtree
 
     void insert(const geometry::point &entry)
     {
-      insert_recursive(get_node(tree_header.root),std::shared_ptr<node>(),entry);
+      insert_recursive(dao->get_node(dao->header.root), std::shared_ptr<node>(), entry);
     }
 
     std::vector<geometry::point> find_nearest(const geometry::point &entry, const size_t k)
@@ -149,64 +128,7 @@ namespace rtree
     // TODO add deletion
 
   private:
-
-    struct __attribute__((packed)) tree_h
-    {
-      const size_t N;
-      const size_t PAGE_SIZE;
-      const double FILL;
-      id_t root;
-      id_t size;
-    };
-
-    tree_h tree_header;
-    std::experimental::filesystem::path dest;
-    std::fstream file;
-    std::size_t cache_max = 5; // 2000
-    std::unordered_map<id_t, std::shared_ptr<node>> cache;
-    std::queue<id_t> queue;
-
-
-    void open_file(std::experimental::filesystem::path path)
-    {
-      file.open(path);
-      if (!file.is_open())
-        throw std::invalid_argument("cannot open file at " + path.string());
-    }
-
-    void seek_write(id_t id)
-    {
-      file.seekp(std::fstream::beg + sizeof(tree_header) + id * tree_header.PAGE_SIZE);
-    }
-
-    void seek_read(id_t id)
-    {
-      file.seekg(std::fstream::beg + sizeof(tree_header) + id * tree_header.PAGE_SIZE);
-    }
-
-    std::shared_ptr<node> read_node(id_t id)
-    {
-      if (!file.is_open())
-        throw std::runtime_error("failed to read node");
-
-      seek_read(id);
-      node::node_h node_header{};
-      file.read((char *) (&node_header), sizeof(node_header));
-      std::shared_ptr<node> n(node_header.t == node::type::INNER ?
-                              (node *) new inner_node(id) :
-                              (node *) new leaf_node(id));
-      n->load(node_header, file);
-      return n;
-    }
-
-    void save_node(const std::shared_ptr<node> &n)
-    {
-      if (!file.is_open())
-        throw std::runtime_error("failed to save node");
-
-      seek_write(n->header.id);
-      n->save(file);
-    }
+    std::shared_ptr<rtree_dao> dao;
 
     void search_recursive(const std::shared_ptr<node> &curr,
                           std::vector<geometry::point> &result,
@@ -214,42 +136,39 @@ namespace rtree
     {
       curr->add_points(result, S);
       for (auto const &child: curr->get_children())
-        search_recursive(get_node(child), result, S);
+        search_recursive(dao.get_node(child), result, S);
     }
 
     void insert_recursive(const std::shared_ptr<node> &n,
                           const std::shared_ptr<node> &parent,
-                          const geometry::point&entry)
+                          const geometry::point &entry)
     {
       std::shared_ptr<node> best = choose_child(n->get_children());
       if (!best)
         n->insert(entry);
       else
-        insert_recursive(best,n, entry);
+        insert_recursive(best, n, entry);
 
-      size_t max_size = n->maximum_size(tree_header.PAGE_SIZE);
-      size_t min_size = max_size * tree_header.FILL / 100.0;
+      size_t max_size = n->maximum_size(dao->header.PAGE_SIZE);
+      size_t min_size = max_size * dao->header.FILL / 100.0;
       if (n->size() <= max_size)
         return;
 
-      std::shared_ptr<node> node_1, node_2;
-      std::tie(node_1, node_2) = A::divide(*this, min_size);
-      update_node(node_1);
-      add_node(node_2);
 
-      if(!parent)
+      std::shared_ptr<node> new_node = n->divide(dao,min_size);
+      dao->add_node(new_node);
+
+      if (!parent)
       {
-        auto * inner = new inner_node();
-        inner->add_child(node_1->header.id);
-        inner->add_child(node_2->header.id);
+        auto *inner = new inner_node();
+        inner->add_child(new_node->header.id);
+        inner->add_child(n->header.id);
         std::shared_ptr<node> new_root(inner);
-        tree_header.root = add_node(new_root);
-
+        dao->header.root = dao->add_node(new_root);
       }
       else
-      {
-        ((inner_node*)(parent.get()))->add_child(node_2->header.id);
-      }
+        ((inner_node *) (parent.get()))->add_child(new_node->header.id);
+
     }
 
     std::shared_ptr<node> choose_child(const std::vector<std::shared_ptr<node>> &children,
@@ -271,48 +190,6 @@ namespace rtree
       }
       return best_node;
     }
-
-    std::shared_ptr<node> get_node(id_t id)
-    {
-      //if such an element exist inside, simply return it and move the id to the back of the queue
-      if (cache.find(id) != cache.end())
-        return cache.at(id);
-
-      //the node is not loaded, therefore we need to load it
-      //if there is no space in the cache, remove the one not accessed for the longest
-      if (cache.size() >= cache_max)
-      {
-        save_node(queue.front());
-        queue.pop();
-        cache.erase(queue.front());
-      }
-      //load the wanted node and save it to the cache
-      queue.push(id);
-      return cache[id] = read_node(id);
-    }
-
-    id_t add_node(std::shared_ptr<node> node){
-        node->header.id = tree_header.size++;
-        update_node(node);
-        return node->header.id;
-    }
-
-    void update_node(std::shared_ptr<node> node){
-        if(cache.find(node->header.id) != cache.end())
-            cache[node->header.id] = node;
-        else{
-            //insertnem do cache
-            if(cache.size() >= cache_max){
-                save_node(queue.front());
-                queue.pop();
-                cache.erase(queue.front());
-            }
-            queue.push(node->header.id);
-            cache[node->header.id] = node;
-        }
-    }
-
-
   };
 }
 

@@ -1,7 +1,3 @@
-//
-// Created by koledjoz on 23.4.2022.
-//
-
 #ifndef BI_VWM_POINT_H
 #define BI_VWM_POINT_H
 #include <cstdlib>

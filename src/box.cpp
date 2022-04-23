@@ -1,6 +1,3 @@
-//
-// Created by barlaada on 23. 4. 2022.
-//
 #include "box.h"
 #include "point.h"
 
