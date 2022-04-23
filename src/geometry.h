@@ -115,6 +115,14 @@ namespace geometry
     }
 
     /**
+     * Builds a bounding box from a lower and upper bound
+     * @param p
+     */
+    box(const point & p) : l(p), h(p), area(calculate_area())
+    {
+    }
+
+    /**
      * Builds a bounding box from a list of N constraints that represent bounds in each dimension.
      * @param list
      */
@@ -170,6 +178,12 @@ namespace geometry
       }
       return ret - subtract;
     }
+
+    double area_covered_by_expansion(const box &b) const
+    {
+      return area_covered_by_union(b) - area;
+    }
+
 
     void load(std::fstream & s)
     {

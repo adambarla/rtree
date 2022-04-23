@@ -24,12 +24,25 @@ public:
   node(id_t id, id_t parent = 0) : header({NODE, 0, id, parent}) {}
   node_h header;
   geometry::box bounds;
-  virtual void add_points(std::vector<geometry::point> &result, const geometry::box<geometry::point> &S) const
+
+  /**
+     * Function finds entries that belong to the search area and adds them to result.
+     * @param result vector containing entries that were found in the search area
+     * @param S bonding box defining area to be searched
+     */
+  virtual void add_points(std::vector<geometry::point> &result, const geometry::box &S) const
   {
   }
-  virtual std::vector<id_t> get_children() const
+  const std::vector<id_t>& get_children() const
   {
     return children;
+  }
+  virtual void insert(const geometry::point & p)
+  {
+  }
+  virtual size_t size() const
+  {
+    return children.size();
   }
   virtual void load(node_h h, std::fstream &s)
   {
@@ -43,7 +56,7 @@ public:
       children.push_back(tmp);
     }
   }
-  virtual void save(std::fstream & s) const
+  virtual void save(std::fstream &s) const
   {
     save_common(s);
     for (size_t i = 0; i < header.size; ++i)
@@ -53,7 +66,7 @@ public:
     }
   }
 protected:
-  void load_common(std::fstream & s)
+  void load_common(std::fstream &s)
   {
     bounds.load(s);
   }
@@ -70,6 +83,12 @@ class leaf : public node
 {
 public:
   leaf(id_t id, id_t parent = 0) : node(id, parent) { header.t = LEAF; }
+
+  /**
+    * Function finds entries that belong to the search area and adds them to result.
+    * @param result vector containing entries that were found in the search area
+    * @param S bonding box defining area to be searched
+    */
   void add_points(std::vector<geometry::point> &result, const geometry::box &S) const override
   {
     if (this->bounds.overlaps(S))
@@ -77,9 +96,13 @@ public:
         if (S.contains(p))
           result.push_back(p);
   }
-  std::vector<id_t> get_children() const override
+  void insert(const geometry::point & p) override
   {
-    return {};
+    points.emplace_back(p);
+  }
+  size_t size() const override
+  {
+    return points.size();
   }
   void load(node_h h, std::fstream &s) override
   {
@@ -93,7 +116,7 @@ public:
       points.push_back(p);
     }
   }
-  void save(std::fstream & s) const override
+  void save(std::fstream &s) const override
   {
     save_common(s);
     for (size_t i = 0; i < header.size; ++i)

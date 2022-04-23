@@ -24,7 +24,7 @@ namespace rtree
   /**
    * @tparam A class implementing a static function for node splitting
    */
-  template<class A = algorithm::linear>
+  template<class A = algorithm::quadratic>
   class Rtree
   {
   public:
@@ -33,7 +33,7 @@ namespace rtree
             {n, page_size, 0, 0})
     {
       open_file(path);
-      file.write((char *) (&tree_h), sizeof(tree_h));
+      file.write((char *) (&tree_header), sizeof(tree_header));
       if (!file.good())
         throw std::runtime_error("failed to create rtree");
     }
@@ -41,7 +41,7 @@ namespace rtree
     Rtree(std::experimental::filesystem::path path = "./rtree.bin")
     {
       open_file(path);
-      file.read((char *) (&tree_h), sizeof(tree_h));
+      file.read((char *) (&tree_header), sizeof(tree_header));
       if (!file.good())
         throw std::runtime_error("failed to read rtree");
     }
@@ -61,20 +61,11 @@ namespace rtree
      * @param S bonding box defining area to be searched
      * @return vector of all entries in the search area
      */
-    std::vector<geometry::point> search(const geometry::box<geometry::point> &S) const
+    std::vector<geometry::point> search(const geometry::box &S) const
     {
       std::vector<geometry::point> result;
-      search_inner(get_node(tree_h.root), result, S);
+      search_recursive(get_node(tree_header.root), result, S);
       return result;
-    }
-
-    // add_points(std::vector<geometry::point> &result, const geometry::box<geometry::point> &S)
-    // virtual std::vector<id_t> get_children() const
-    void search_inner(std::shared_ptr<node> curr,std::vector<geometry::point>& result, const geometry::box<geometry::point> &S){
-        curr->add_points(result, S);
-        std::vector<id_t> children = curr->get_children();
-        for(auto const & child : children)
-            search_inner(get_node(child), result, S);
     }
 
     /**
@@ -154,7 +145,6 @@ namespace rtree
 
   private:
 
-
     struct __attribute__((packed)) tree_h
     {
       const size_t N;
@@ -163,41 +153,66 @@ namespace rtree
       id_t size;
     };
 
+    void open_file(std::experimental::filesystem::path path)
+    {
+      file.open(path);
+      if (!file.is_open())
+        throw std::invalid_argument("cannot open file at " + path.string());
+    }
+
+    /**
+     * Function moves the input indicator in the file so the page with id can be read
+     * @param id
+     */
+    void seek_write(id_t id)
+    {
+      file.seekp(std::fstream::beg + sizeof(tree_header) + id * tree_header.PAGE_SIZE);
+    }
+
+    /**
+     * Function moves the output indicator in the file so the page with id can be read
+     * @param id
+     */
+    void seek_read(id_t id)
+    {
+      file.seekg(std::fstream::beg + sizeof(tree_header) + id * tree_header.PAGE_SIZE);
+    }
+
     std::shared_ptr<node> read_node(id_t id)
     {
       if (!file.is_open())
         throw std::runtime_error("failed to read node");
 
-      file.seekg(std::fstream::beg + id * tree_header.PAGE_SIZE);
-
-      node_h header;
-      file.read((char *) (&header), sizeof(header));
-      std::shared_ptr<node> n(header.t == NODE ? new node(id) : new leaf(id));
-      n->load(header, file);
+      seek_read(id);
+      node_h node_header;
+      file.read((char *) (&node_header), sizeof(node_header));
+      std::shared_ptr<node> n(node_header.t == NODE ? new node(id) : new leaf(id));
+      n->load(node_header, file);
       return n;
     }
 
-    void save_node(std::shared_ptr<node> n)
+    void save_node(const std::shared_ptr<node> &n)
     {
       if (!file.is_open())
         throw std::runtime_error("failed to save node");
 
-      file.seekg(std::fstream::beg + n->header.id * tree_header.PAGE_SIZE);
+      seek_write(n->header.id);
       n->save(file);
-      return n;
     }
 
     /**
-     * Function finds entries that belong to the search area and adds them to result.
-     * @param result vector containing entries that were found in the search area
-     * @param S bonding box defining area to be searched
+     *
+     * @param curr
+     * @param result
+     * @param S
      */
-    void search_recursive(std::vector<T> &result, const geometry::box<T> &S) const
+    void search_recursive(const std::shared_ptr<node> &curr,
+                          std::vector<geometry::point> &result,
+                          const geometry::box &S)
     {
-      if (this->bounds.overlaps(S))
-        for (auto const &entry: entries)
-          if (S.contains(entry))
-            result.push_back(entry);
+      curr->add_points(result, S);
+      for (auto const &child: curr->get_children())
+        search_recursive(get_node(child), result, S);
     }
 
     /**
@@ -205,15 +220,39 @@ namespace rtree
      * @param entry
      * @return nullpointer, the parent class will return the
      */
-    void insert(const T &entry)
+    void insert_recursive(const std::shared_ptr<node> &n, const geometry::point &entry)
     {
-      entries.push_back(entry);
-      if (entries.size() <= M)
-        return;
-      // get vector of boxes
+      std::shared_ptr<node> best = choose_child(n->get_children());
+      if (!best)
+        n->insert(entry);
+      else
+        insert_recursive(best, entry);
 
-      auto new_node = std::shared_ptr<Rtree::node>(A::template divide<node>(*this));
+      if (n->fits(tree_header.PAGE_SIZE))
+        return;
+
+      auto std::tie(node_1, node_2) = A::template divide<node>(*this);
       this->parent->add(new_node);
+    }
+
+    std::shared_ptr<node> choose_child(const std::vector<std::shared_ptr<node>> &children,
+                                       const geometry::point &entry)
+    {
+      std::shared_ptr<node> best_node = nullptr;
+      double best_area = std::numeric_limits<double>::infinity();
+      for (const auto &child_node: children)
+      {
+        double tmp_area = child_node->bounds.area_covered_by_expansion(entry);
+        if (best_area > tmp_area
+            || (best_area == tmp_area && best_node->bounds.get_area() > child_node->bounds.get_area())
+            || (best_area == tmp_area && best_node->bounds.get_area() == child_node->bounds.get_area() &&
+                best_node->size() > child_node->size()))
+        {
+          best_area = tmp_area;
+          best_node = child_node;
+        }
+      }
+      return best_node;
     }
 
     tree_h tree_header;
@@ -222,13 +261,6 @@ namespace rtree
     std::size_t cache_max;
     std::unordered_map<id_t, std::shared_ptr<node>> cache;
     std::list<id_t> queue;
-
-    void open_file(std::experimental::filesystem::path path)
-    {
-      file.open(path);
-      if (!file.is_open())
-        throw std::invalid_argument("cannot open file at " + path.string());
-    }
 
     std::shared_ptr<node> get_node(id_t id)
     {

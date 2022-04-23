@@ -18,7 +18,7 @@ namespace algorithm
      * @return new vector containing some of the entries from the original vector, from which they are removed
      */
     template<typename T>
-    static T * divide(const T & data)
+    static T *divide(const T &data)
     {
       // TODO implementation of the linear splitting algorithm of type T
       //  type can be a node or a data. It is important to implement all functions for all types
@@ -31,7 +31,7 @@ namespace algorithm
   private:
 
     template<typename T, const size_t m, typename I>
-    static std::pair<size_t, size_t> pickSeeds(const T & data)
+    static std::pair<size_t, size_t> pickSeeds(const T &data)
     {
       size_t size = data.size();
       double maxScore = -std::numeric_limits<double>::infinity();
@@ -46,7 +46,7 @@ namespace algorithm
           if (score > maxScore)
           {
             maxScore = score;
-            bestPair = {i,j};
+            bestPair = {i, j};
           }
         }
       }
@@ -54,16 +54,20 @@ namespace algorithm
     }
 
     template<typename T, const size_t m, typename I>
-    static int pickNext(const T & data, const geometry::box<I> & box1, const geometry::box<I> & box2, const
-    std::unordered_set<int>& unassigned){
+    static int pickNext(const T &data, const geometry::box<I> &box1, const geometry::box<I> &box2, const
+    std::unordered_set<int> &unassigned)
+    {
       double maxDiff = -std::numeric_limits<double>::infinity();
       int best = -1;
-      for(int i = 0; i < data->size(); i++){
-        if(unassigned.find(i) == unassigned.end()){
-          double d1 =  box1.area_covered_by_expansion(data[i]->get_box());
-          double d2 =  box2.area_covered_by_expansion(data[i]->get_box());
+      for (int i = 0; i < data->size(); i++)
+      {
+        if (unassigned.find(i) == unassigned.end())
+        {
+          double d1 = box1.area_covered_by_expansion(data[i]->get_box());
+          double d2 = box2.area_covered_by_expansion(data[i]->get_box());
           double diff = abs(d1 - d2);
-          if(diff > maxDiff){
+          if (diff > maxDiff)
+          {
             maxDiff = diff;
             best = i;
           }
@@ -78,11 +82,10 @@ namespace algorithm
     * @param data vector of T types
     * @return new vector containing some of the entries from the original vector, from which they are removed
     */
-    template<typename T, const size_t m, typename I>
-    static T * divide(const T & data)
+    static std::tuple<std::shared_ptr<node>, std::shared_ptr<node>> divide(const node &n, size_t m )
     {
       //checking the input
-      assert(data.size() >= 2*m);
+      assert(data.size() >= 2 * m);
 
       //creating helper containers
       std::unordered_set<size_t> unassigned;
@@ -90,7 +93,7 @@ namespace algorithm
       std::unordered_set<size_t> group2;
 
       //making all elements in vector unassigned
-      for(size_t i = 0; i < data->size(); i++)
+      for (size_t i = 0; i < data->size(); i++)
         unassigned.insert(i);
 
       //picking two seeds and adding them to ther own groups
@@ -105,17 +108,20 @@ namespace algorithm
       geometry::box<I> box2 = data[seeds.second]->get_box();
 
       //we will be adding elements until all are added or until something else happens
-      while(unassigned.size() != 0){
+      while (unassigned.size() != 0)
+      {
         //if group1 need all remaining elements to fulfill minimum constraint, add them
-        if(group1.size() + unassigned.size() == m){
-          for(auto const & x : unassigned)
+        if (group1.size() + unassigned.size() == m)
+        {
+          for (auto const &x: unassigned)
             group1.insert(x);
           unassigned.clear();
           break;
         }
         //same but with group two
-        if(group2.size() + unassigned.size() == m){
-          for(auto const & x : unassigned)
+        if (group2.size() + unassigned.size() == m)
+        {
+          for (auto const &x: unassigned)
             group2.insert(x);
           unassigned.clear();
           break;
@@ -129,27 +135,33 @@ namespace algorithm
 
         //chooses the best out of the two of them, first based on the expansion, then area, then size and then just chooses the second one
         //can be done with shorter code without all the checks, but the document says this is how its done
-        if(diff1 < diff2){
+        if (diff1 < diff2)
+        {
           group1.insert(chosen);
           box1.expand(data[chosen]->get_box());
         }
-        else if(diff2 < diff1){
+        else if (diff2 < diff1)
+        {
           group2.insert(chosen);
           box2.expand(data[chosen]->get_box());
         }
-        else if(box1.get_area() < box2.get_area()){
+        else if (box1.get_area() < box2.get_area())
+        {
           group1.insert(chosen);
           box1.expand(data[chosen]->get_box());
         }
-        else if(box2.get_area() < box1.get_area()){
+        else if (box2.get_area() < box1.get_area())
+        {
           group2.insert(chosen);
           box2.expand(data[chosen]->get_box());
         }
-        else if(group1.size() < group2.size()){
+        else if (group1.size() < group2.size())
+        {
           group1.insert(chosen);
           box1.expand(data[chosen]->get_box());
         }
-        else{
+        else
+        {
           group2.insert(chosen);
           box2.expand(data[chosen]->get_box());
         }
@@ -159,8 +171,9 @@ namespace algorithm
       //moves all the elements from sets to vectors
       std::vector<std::shared_ptr<T>> output;
       std::vector<std::shared_ptr<T>> dataChanged;
-      for(int i = 0 ; i < data.size(); i++){
-        if(group1.find(i) != group1.end())
+      for (int i = 0; i < data.size(); i++)
+      {
+        if (group1.find(i) != group1.end())
           output.push_back(data[i]);
         else
           dataChanged.push_back(data[i]);
@@ -168,7 +181,7 @@ namespace algorithm
       //moves one group to teh parameter vector and the other to be returned
       //the boxes are forgotten, we do not consider them neede, they can be calculated fairly easily
       data.clear();
-      for(auto const & x : dataChanged)
+      for (auto const &x: dataChanged)
         data.push_back(x);
 //          return output;
       return data.copy();
