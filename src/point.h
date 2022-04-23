@@ -45,6 +45,8 @@ namespace geometry{
 
         box get_box();
 
+        box area_by_distance(double distance) const;
+
     private:
         std::vector<int> coord;
         size_t N;

@@ -88,31 +88,31 @@ namespace rtree
       //try slowly increasing this area until there are at least k elements inside other than entry
       //this is the area we will be searching for
       std::vector<geometry::point> returned;
-      geometry::point near = getear(entry);
-      double distance = entry.getDistance(near);
+      geometry::point near = get_near(entry);
+      double distance = entry.get_distance(near);
       while (returned.size() <= k)
       {
-        returned = search(entry.areaByDistance(distance));
+        returned = search(entry.area_by_distance(distance));
         distance *= 2;
       }
       //lets say, that i do have these entries and there are at least k+1 of them
       //remove the entry
       for (size_t i = 0; i < returned.size(); i++)
       {
-        if (entry.getDistance(returned[i]) == 0)
+        if (entry.get_distance(returned[i]) == 0)
         {
-          returned.erase(i);
+          returned.erase(returned.begin() + i);
           break;
         }
       }
-      std::vector<T> nearest;
+      std::vector<geometry::point> nearest;
       for (int i = 0; i < k; i++)
       {
         size_t best;
         double min = std::numeric_limits<double>::infinity();
         for (int j = 0; j < returned.size(); j++)
         {
-          double distance = entry.getDistance(returned[i]);
+          double distance = entry.get_distance(returned[i]);
           if (distance < min)
           {
             min = distance;
@@ -120,7 +120,7 @@ namespace rtree
           }
         }
         nearest.push_back(returned[best]);
-        returned.erase(best);
+        returned.erase(returned.begin() + best);
       }
       return nearest;
     }
@@ -136,7 +136,7 @@ namespace rtree
     {
       curr->add_points(result, S);
       for (auto const &child: curr->get_children())
-        search_recursive(dao.get_node(child), result, S);
+        search_recursive(dao->get_node(child), result, S);
     }
 
     void insert_recursive(const std::shared_ptr<node> &n,

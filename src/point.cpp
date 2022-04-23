@@ -78,6 +78,17 @@ geometry::box geometry::point::get_box() {
     return geometry::box(*this);
 }
 
+geometry::box geometry::point::area_by_distance(double distance) const{
+    int x = ceil(distance);
+    geometry::point low(*this);
+    geometry::point high(*this);
+    for(int i = 0; i < coord.size(); i++){
+        low.coord[i] -= x;
+        high.coord[i] += x;
+    }
+    return geometry::box(low, high);
+}
+
 std::ostream& operator<<(std::ostream& os, const geometry::point& pt)
 {
     pt.print_self(os);
