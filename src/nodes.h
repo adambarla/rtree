@@ -46,16 +46,16 @@ public:
     }
   }
 protected:
-  void save_common(std::fstream &s)
+  void save_common(std::fstream &s, size_t dimenstion)
   {
     s.write((char*)(&header),sizeof(header));
 
-    for (size_t i = 0; i < tree_header.N; ++i)
+    for (size_t i = 0; i < dimenstion; ++i)
     {
-      s.write((char*)(&header),sizeof(header));
-      l.push_back(tmp);
+      id_t tmp = bounds.[i];
+      s.write((char*)(&tmp),sizeof(tmp));
     }
-    for (size_t i = 0; i < tree_header.N; ++i)
+    for (size_t i = 0; i < dimenstion; ++i)
     {
       s.write((char*)(&header),sizeof(header));
       h.push_back(tmp);
