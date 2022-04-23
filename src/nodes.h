@@ -62,6 +62,11 @@ public:
 
   virtual std::shared_ptr<node> divide(std::shared_ptr<rtree_dao> dao, size_t min_size) = 0;
 
+  virtual std::optional<geometry::point> get_near(const geometry::point& wanted){
+      return {};
+  }
+
+
 protected:
   std::vector<size_t> children;
 
@@ -75,6 +80,7 @@ public:
 
   void add_points(std::vector<geometry::point> &result, const geometry::box &S) const override {}
   void insert(const geometry::point &p) override {}
+
 
   void load(node_h h, std::fstream &s) override
   {
@@ -133,12 +139,42 @@ public:
   {
     if (this->bounds.overlaps(S))
       for (auto const &p: points)
-        if (S.contains(p))
-          result.push_back(p);
+        if (S.contains(*p))
+          result.push_back(*p);
   }
+
+  std::optional<geometry::point> get_near(const geometry::point& wanted) override{
+      if(size() == 0)
+          return {};
+      double min = std::numeric_limits<double>::infinity();
+      std::optional<geometry::point> out;
+      for(auto const & x : points){
+          double dist = x->get_distance(wanted);
+          if(dist != 0 && dist < min){
+              out = *x;
+          }
+      }
+      return out;
+  }
+
+    std::shared_ptr<node> divide(std::shared_ptr<rtree_dao> dao, size_t min_size) override
+    {
+        std::vector<std::shared_ptr<geometry::point>> split1, split2;
+        std::tie(split1, split2) = algorithm::quadratic::divide<std::shared_ptr<geometry::point>>(points, min_size);
+
+        points = split1;
+        header.size = split1.size();
+
+        auto *new_node = new leaf_node(header.id);
+        new_node->points = split2;
+        new_node->header.size = split2.size();
+
+        return std::shared_ptr<node>((node*)new_node);
+    }
+
   void insert(const geometry::point &p) override
   {
-    points.emplace_back(p);
+    points.emplace_back(std::make_shared<geometry::point>(p));
   }
   size_t size() const override
   {
@@ -147,7 +183,7 @@ public:
   size_t maximum_size(size_t PAGE_SIZE) const override
   {
     assert(points.empty());
-    return (PAGE_SIZE - sizeof(node_h) - bounds.size_in_file()) / points[0].size_in_file();
+    return (PAGE_SIZE - sizeof(node_h) - bounds.size_in_file()) / points[0]->size_in_file();
   }
   void load(node_h h, std::fstream &s) override
   {
@@ -158,17 +194,17 @@ public:
     {
       geometry::point p;
       p.load(s);
-      points.push_back(p);
+      points.emplace_back(std::make_shared<geometry::point>(p));
     }
   }
   void save(std::fstream &s) const override
   {
     node::save(s);
     for (size_t i = 0; i < header.size; ++i)
-      points[i].save(s);
+      points[i]->save(s);
   }
 private:
-  std::vector<geometry::point> points;
+  std::vector<std::shared_ptr<geometry::point>> points;
 };
 
 #endif //R_TREE_NODES_H

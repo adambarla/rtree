@@ -57,11 +57,11 @@ namespace algorithm
 
     template<typename T>
     static int pickNext(const std::vector<T> &data, const geometry::box &box1, const geometry::box &box2, const
-    std::unordered_set<int> &unassigned)
+    std::unordered_set<size_t> &unassigned)
     {
       double maxDiff = -std::numeric_limits<double>::infinity();
       int best = -1;
-      for (int i = 0; i < data->size(); i++)
+      for (size_t i = 0; i < data.size(); i++)
       {
         if (unassigned.find(i) == unassigned.end())
         {
@@ -100,7 +100,7 @@ namespace algorithm
         unassigned.insert(i);
 
       //picking two seeds and adding them to ther own groups
-      std::pair<size_t, size_t> seeds = pickSeeds<T, m>(data);
+      std::pair<size_t, size_t> seeds = pickSeeds<T>(data);
       unassigned.erase(seeds.first);
       unassigned.erase(seeds.second);
       group1.insert(seeds.first);
@@ -130,7 +130,7 @@ namespace algorithm
           break;
         }
         //uses pickNext to choose next element
-        int chosen = pickNext(data, box1, box2);
+        int chosen = pickNext<T>(data, box1, box2, unassigned);
 
         //calculates the enlargement of each of the two boex needed
         double diff1 = box1.area_covered_by_expansion(data[chosen]->get_box());
@@ -173,7 +173,7 @@ namespace algorithm
       //moves all the elements from sets to vectors
       std::vector<T> output1;
       std::vector<T> output2;
-      for (int i = 0; i < data.size(); i++)
+      for (size_t i = 0; i < data.size(); i++)
       {
         if(group1.find(i) != group1.end())
           output1.emplace_back(data[i]);
