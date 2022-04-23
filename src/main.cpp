@@ -1,5 +1,5 @@
 #include "r_tree.h"
-#include "sequential.cpp"
+#include "sequential.h"
 
 #include <iostream>
 #include <iomanip>
