@@ -19,14 +19,14 @@ public:
     type t;
     size_t size;
     id_t id;
-    id_t parent;
   };
 
-  node(id_t id, id_t parent, type t) : header({t, 0, id, parent}) {}
+  node(id_t id,  type t) : header({t, 0, id}) {}
 
   node_h header;
   geometry::box bounds;
 
+  virtual std::shared_ptr<node> copy() const = 0;
   virtual void add_points(std::vector<geometry::point> &result, const geometry::box &S) const = 0;
   virtual void insert(const geometry::point &p) = 0;
   virtual void load(node_h h, std::fstream &s)
@@ -38,8 +38,10 @@ public:
     s.write((char *) (&header), sizeof(header));
     bounds.save(s);
   }
-  virtual bool fits(size_t PAGE_SIZE) const = 0;
-
+  virtual size_t maximum_size(size_t PAGE_SIZE) const
+  {
+    return (PAGE_SIZE - sizeof(node_h) - bounds.size_in_file()) / sizeof(id_t);
+  }
   virtual size_t size() const { return children.size(); }
   const std::vector<id_t> &get_children() const { return children; }
 
@@ -51,8 +53,11 @@ class inner_node : public node
 {
 public:
 
-  inner_node(id_t id = 0, id_t parent = 0) : node(id, parent, INNER) {}
+  inner_node(id_t id = 0) : node(id, INNER) {}
 
+  std::shared_ptr<node> copy() const override{
+    return std::shared_ptr<node>((node*)new inner_node()) ;
+  }
   void add_points(std::vector<geometry::point> &result, const geometry::box &S) const override {}
   void insert(const geometry::point &p) override {}
 
@@ -77,17 +82,16 @@ public:
       s.write((char *) (&tmp), sizeof(tmp));
     }
   }
-  bool fits(size_t PAGE_SIZE) const override
-  {
-    size_t max = (PAGE_SIZE - sizeof(node_h) - bounds.size_in_file()) / sizeof(id_t);
-    return children.size() <= max;
-  }
 };
 
 class leaf_node : public node
 {
 public:
-  leaf_node(id_t id, id_t parent = 0) : node(id, parent, LEAF) {}
+  leaf_node(id_t id = 0) : node(id, LEAF) {}
+
+  std::shared_ptr<node> copy() const override{
+    return std::shared_ptr<node>((node*)new leaf_node()) ;
+  }
 
   /**
     * Function finds entries that belong to the search area and adds them to result.
@@ -103,11 +107,10 @@ public:
   }
   void insert(const geometry::point &p) override { points.emplace_back(p); }
   size_t size() const override { return points.size(); }
-  bool fits(size_t PAGE_SIZE) const override
+  size_t maximum_size(size_t PAGE_SIZE) const override
   {
     assert(points.empty());
-    size_t max = (PAGE_SIZE - sizeof(node_h) - bounds.size_in_file()) / points[0].size_in_file();
-    return points.size() <= max;
+    return  (PAGE_SIZE - sizeof(node_h) - bounds.size_in_file()) / points[0].size_in_file();
   }
   void load(node_h h, std::fstream &s) override
   {

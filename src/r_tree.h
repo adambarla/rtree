@@ -29,8 +29,8 @@ namespace rtree
   {
   public:
 
-    Rtree(size_t n, size_t page_size, std::experimental::filesystem::path path = "./rtree.bin") : tree_h(
-            {n, page_size, 0, 0})
+    Rtree(size_t n, size_t page_size, double fill = 0, std::experimental::filesystem::path path = "./rtree.bin") :
+            tree_h{n, page_size, fill, 0, 0}
     {
       open_file(path);
       file.write((char *) (&tree_header), sizeof(tree_header));
@@ -149,6 +149,7 @@ namespace rtree
     {
       const size_t N;
       const size_t PAGE_SIZE;
+      const double FILL;
       id_t root;
       id_t size;
     };
@@ -186,7 +187,9 @@ namespace rtree
       seek_read(id);
       node::node_h node_header{};
       file.read((char *) (&node_header), sizeof(node_header));
-      std::shared_ptr<node> n(node_header.t == node::type::INNER ? new inner_node(id) : new leaf_node(id));
+      std::shared_ptr<node> n(node_header.t == node::type::INNER ?
+                              (node *) new inner_node(id) :
+                              (node *) new leaf_node(id));
       n->load(node_header, file);
       return n;
     }
@@ -228,10 +231,14 @@ namespace rtree
       else
         insert_recursive(best, entry);
 
-      if (n->fits(tree_header.PAGE_SIZE))
+      size_t max_size = n->maximum_size(tree_header.PAGE_SIZE);
+      size_t min_size = max_size * tree_header.FILL / 100.0;
+      if (n->size() <= max_size)
         return;
 
-      auto std::tie(node_1, node_2) = A::template divide<node>(*this);
+      std::shared_ptr<node> node_1, node_2;
+      auto std::tie(node_1, node_2) = A::divide(*this,min_size);
+      // TODO
       this->parent->add(new_node);
     }
 
