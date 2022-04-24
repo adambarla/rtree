@@ -34,7 +34,11 @@ namespace rtree
       dao->add_node(std::make_shared<leaf_node>());
     }
 
-    void load_tree(std::experimental::filesystem::path path = "./rtree.bin")
+      virtual ~Rtree() {
+          save_tree();
+      }
+
+      void load_tree(std::experimental::filesystem::path path = "./rtree.bin")
     {
       dao = std::make_shared<rtree_dao>(path);
       dao->load_tree();
@@ -174,13 +178,13 @@ namespace rtree
       if (!parent)
       {
         auto *inner = new inner_node();
-        inner->add_child(new_node->header.id);
-        inner->add_child(n->header.id);
+        inner->add_child(new_node);
+        inner->add_child(n);
         std::shared_ptr<node> new_root(inner);
         dao->header.root = dao->add_node(new_root);
       }
       else
-        ((inner_node *) (parent.get()))->add_child(new_node->header.id);
+        ((inner_node *) (parent.get()))->add_child(new_node);
     }
 
     std::shared_ptr<node> choose_child(const std::vector<size_t> &children,

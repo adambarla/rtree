@@ -110,9 +110,11 @@ public:
     }
   }
 
-  void add_child(size_t child)
+  void add_child(std::shared_ptr<node> child)
   {
-    children.push_back(child);
+      header.size++;
+    children.push_back(child->header.id);
+    bounds.expand(child->bounds);
   }
 
   std::shared_ptr<node> divide(std::shared_ptr<rtree_dao> dao, size_t min_size) override

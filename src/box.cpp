@@ -90,6 +90,7 @@ void geometry::box::expand(const geometry::box &newBox) {
     if(this->empty){
         l = geometry::point(newBox.l);
         h = geometry::point(newBox.h);
+        empty = false;
     }
     else {
         for (size_t i = 0; i < l.size(); i++)
