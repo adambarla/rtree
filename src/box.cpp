@@ -30,7 +30,7 @@ geometry::box::box(const std::vector<point> &elements)
 geometry::box::box(const geometry::point &p)
         : l(p), h(p), area(calculate_area())
 {
-  assert(!(l <= h));
+  assert(l <= h);
 }
 geometry::box::box(geometry::point low, geometry::point high)
         : l(std::move(low)), h(std::move(high)), area(calculate_area())
@@ -67,10 +67,10 @@ double geometry::box::area_covered_by_expansion(const geometry::box &b) const
 {
   return area_covered_by_union(b) - area;
 }
-void geometry::box::load(std::fstream &s)
+void geometry::box::load(std::fstream &s, size_t dimension)
 {
-  l.load(s);
-  h.load(s);
+  l.load(s, dimension);
+  h.load(s, dimension);
   empty = false;
   area = get_area();
 }
@@ -78,10 +78,6 @@ void geometry::box::save(std::fstream &s) const
 {
   l.save(s);
   h.save(s);
-}
-size_t geometry::box::size_in_file() const
-{
-  return 2 * l.size_in_file();
 }
 double geometry::box::calculate_area() const
 {
@@ -95,8 +91,13 @@ double geometry::box::calculate_area() const
 
 
 void geometry::box::expand(const geometry::box &newBox) {
-    for(int i = 0; i < l.size(); i++)
+    for(size_t i = 0; i < l.size(); i++)
         l[i] = std::min(l[i], newBox.l[i]);
-    for(int i = 0; i < h.size(); i++)
+    for(size_t i = 0; i < h.size(); i++)
         h[i] = std::max(h[i], newBox.h[i]);
+}
+
+size_t geometry::box::size_in_file(size_t dimenstion)
+{
+  return 2 * geometry::point::size_in_file(dimenstion);
 }

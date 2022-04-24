@@ -23,7 +23,7 @@ class rtree_dao
 {
 public:
   tree_h header;
-  rtree_dao(const std::experimental::filesystem::path& path);
+  rtree_dao(const std::experimental::filesystem::path& path, tree_h h = {});
   ~rtree_dao();
   void load_tree();
   void write_tree();

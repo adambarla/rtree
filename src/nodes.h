@@ -2,6 +2,7 @@
 #define R_TREE_NODES_H
 
 #include <cstdlib>
+#include <iostream>
 #include "box.h"
 #include "dao.h"
 #include "algorithm.h"
@@ -33,18 +34,18 @@ public:
   {
     ++header.size;
   }
-  virtual void load(node_h h, std::fstream &s)
+  virtual void load(node_h h, std::fstream &s, size_t dimension)
   {
-    bounds.load(s);
+    bounds.load(s, dimension);
   }
   virtual void save(std::fstream &s) const
   {
-    s.write((char *) (&header), sizeof(header));
+    s.write(reinterpret_cast<const char*> (&header), sizeof(header));
     bounds.save(s);
   }
-  virtual size_t maximum_size(size_t PAGE_SIZE) const
+  virtual size_t maximum_size(size_t PAGE_SIZE, size_t dimenstion) const
   {
-    return (PAGE_SIZE - sizeof(node_h) - bounds.size_in_file()) / sizeof(size_t);
+    return (PAGE_SIZE - sizeof(node_h) - geometry::box::size_in_file(dimenstion)) / sizeof(size_t);
   }
   virtual size_t size() const
   {
@@ -62,14 +63,13 @@ public:
 
   virtual std::shared_ptr<node> divide(std::shared_ptr<rtree_dao> dao, size_t min_size) = 0;
 
-  virtual std::optional<geometry::point> get_near(const geometry::point& wanted){
-      return {};
+  virtual std::optional<geometry::point> get_near(const geometry::point &wanted)
+  {
+    return {};
   }
-
 
 protected:
   std::vector<size_t> children;
-
 };
 
 class inner_node : public node
@@ -78,19 +78,20 @@ public:
 
   inner_node(size_t id = 0) : node(id, INNER) {}
 
-  void add_points(std::vector<geometry::point> &result, const geometry::box &S) const override {}
+  void add_points(std::vector<geometry::point> &result, const geometry::box &S) const override {
+    std::cout << "satan" << std::endl;
+  }
   void insert(const geometry::point &p) override {}
 
-
-  void load(node_h h, std::fstream &s) override
+  void load(node_h h, std::fstream &s, size_t dimension) override
   {
     header = h;
     size_t tmp;
     children.clear();
-    node::load(h, s);
+    node::load(h, s, dimension);
     for (size_t i = 0; i < header.size; ++i)
     {
-      s.read((char *) (&tmp), sizeof(tmp));
+      s.read(reinterpret_cast<char*> (&tmp), sizeof(tmp));
       children.push_back(tmp);
     }
   }
@@ -100,7 +101,7 @@ public:
     for (size_t i = 0; i < header.size; ++i)
     {
       size_t tmp = children[i];
-      s.write((char *) (&tmp), sizeof(tmp));
+      s.write(reinterpret_cast<char*> (&tmp), sizeof(tmp));
     }
   }
   void add_child(size_t child)
@@ -118,13 +119,13 @@ public:
 
     auto *new_node = new inner_node(header.id);
     new_node->fill(split2);
-    return std::shared_ptr<node>((node*)new_node);
+    return std::shared_ptr<node>((node *) new_node);
   }
 private:
-  void fill(const std::vector<std::shared_ptr<node>> & v)
+  void fill(const std::vector<std::shared_ptr<node>> &v)
   {
     children.clear();
-    for(const auto & n : v)
+    for (const auto &n: v)
       children.push_back(n->header.id);
     header.size = children.size();
   }
@@ -143,34 +144,37 @@ public:
           result.push_back(*p);
   }
 
-  std::optional<geometry::point> get_near(const geometry::point& wanted) override{
-      if(size() == 0)
-          return {};
-      double min = std::numeric_limits<double>::infinity();
-      std::optional<geometry::point> out;
-      for(auto const & x : points){
-          double dist = x->get_distance(wanted);
-          if(dist != 0 && dist < min){
-              out = *x;
-          }
+  std::optional<geometry::point> get_near(const geometry::point &wanted) override
+  {
+    if (size() == 0)
+      return {};
+    double min = std::numeric_limits<double>::infinity();
+    std::optional<geometry::point> out;
+    for (auto const &x: points)
+    {
+      double dist = x->get_distance(wanted);
+      if (dist != 0 && dist < min)
+      {
+        out = *x;
       }
-      return out;
+    }
+    return out;
   }
 
-    std::shared_ptr<node> divide(std::shared_ptr<rtree_dao> dao, size_t min_size) override
-    {
-        std::vector<std::shared_ptr<geometry::point>> split1, split2;
-        std::tie(split1, split2) = algorithm::quadratic::divide<std::shared_ptr<geometry::point>>(points, min_size);
+  std::shared_ptr<node> divide(std::shared_ptr<rtree_dao> dao, size_t min_size) override
+  {
+    std::vector<std::shared_ptr<geometry::point>> split1, split2;
+    std::tie(split1, split2) = algorithm::quadratic::divide<std::shared_ptr<geometry::point>>(points, min_size);
 
-        points = split1;
-        header.size = split1.size();
+    points = split1;
+    header.size = split1.size();
 
-        auto *new_node = new leaf_node(header.id);
-        new_node->points = split2;
-        new_node->header.size = split2.size();
+    auto *new_node = new leaf_node(header.id);
+    new_node->points = split2;
+    new_node->header.size = split2.size();
 
-        return std::shared_ptr<node>((node*)new_node);
-    }
+    return std::shared_ptr<node>((node *) new_node);
+  }
 
   void insert(const geometry::point &p) override
   {
@@ -180,20 +184,20 @@ public:
   {
     return points.size();
   }
-  size_t maximum_size(size_t PAGE_SIZE) const override
+  size_t maximum_size(size_t PAGE_SIZE, size_t dimension) const override
   {
-    assert(points.empty());
-    return (PAGE_SIZE - sizeof(node_h) - bounds.size_in_file()) / points[0]->size_in_file();
+    return (PAGE_SIZE - sizeof(node_h) - geometry::box::size_in_file(dimension)) /
+           geometry::point::size_in_file(dimension);
   }
-  void load(node_h h, std::fstream &s) override
+  void load(node_h h, std::fstream &s, size_t dimension) override
   {
     this->header = h;
     this->points.clear();
-    node::load(h, s);
+    node::load(h, s, dimension);
     for (size_t i = 0; i < this->header.size; ++i)
     {
       geometry::point p;
-      p.load(s);
+      p.load(s, dimension);
       points.emplace_back(std::make_shared<geometry::point>(p));
     }
   }

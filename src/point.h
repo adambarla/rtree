@@ -35,11 +35,9 @@ namespace geometry{
 
         double get_distance(const point &p) const;
 
-        void load(std::fstream &s);
+        void load(std::fstream &s, size_t dimension);
 
         void save(std::fstream &s) const;
-
-        size_t size_in_file() const;
 
         void print_self(std::ostream & out) const;
 
@@ -47,11 +45,11 @@ namespace geometry{
 
         box area_by_distance(double distance) const;
 
+        static size_t size_in_file(size_t dimenstion);
+
     private:
         std::vector<int> coord;
         size_t N;
-
-
     };
 }
 

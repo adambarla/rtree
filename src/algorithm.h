@@ -63,7 +63,7 @@ namespace algorithm
       int best = -1;
       for (size_t i = 0; i < data.size(); i++)
       {
-        if (unassigned.find(i) == unassigned.end())
+        if (unassigned.find(i) != unassigned.end())
         {
           double d1 = box1.area_covered_by_expansion(data[i]->get_box());
           double d2 = box2.area_covered_by_expansion(data[i]->get_box());

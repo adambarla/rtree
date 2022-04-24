@@ -76,13 +76,13 @@ namespace geometry
 
     double area_covered_by_expansion(const box &b) const;
 
-    void load(std::fstream &s);
+    void load(std::fstream &s, size_t dimension);
 
     void save(std::fstream &s) const;
 
-    size_t size_in_file() const;
-
     void expand(const geometry::box& newBox);
+
+    static size_t size_in_file(size_t dimension);
 
   private:
     point l, h;
