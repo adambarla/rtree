@@ -20,7 +20,7 @@ namespace geometry{
     {
     public:
 
-        point(size_t size = 0);
+        point(size_t size);
 
         point(std::initializer_list<int> list);
 
@@ -41,7 +41,7 @@ namespace geometry{
 
         void print_self(std::ostream & out) const;
 
-        box get_box();
+        box get_box() const;
 
         box area_by_distance(double distance) const;
 

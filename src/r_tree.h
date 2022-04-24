@@ -155,7 +155,7 @@ namespace rtree
                           const geometry::point &entry)
     {
       std::shared_ptr<node> best = choose_child(n->get_children(), entry);
-      if (!best)
+      if (!best || dao->header.size)
         n->insert(entry);
       else
         insert_recursive(best, n, entry);

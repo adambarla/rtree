@@ -34,7 +34,7 @@ double geometry::point::get_distance(const point &p) const
 
 void geometry::point::load(std::fstream &s, size_t dimension)
 {
-  s.read(reinterpret_cast<char *> (&N), sizeof(N));
+  N = dimension;
   coord.clear();
   int tmp;
   for (size_t j = 0; j < N; ++j)
@@ -62,7 +62,7 @@ void geometry::point::print_self(std::ostream &out) const
   out << "}";
 }
 
-geometry::box geometry::point::get_box()
+geometry::box geometry::point::get_box() const
 {
   return {*this};
 }
