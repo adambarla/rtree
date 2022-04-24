@@ -25,15 +25,18 @@ namespace rtree
   {
   public:
 
-    Rtree(size_t n, size_t page_size, double fill = 0, std::experimental::filesystem::path path = "./rtree.bin")
-            : dao(new rtree_dao(path,{n, page_size, fill, 0, 0}))
+    Rtree(size_t n = 2,
+          size_t page_size = 4096,
+          double fill = 0,
+          std::experimental::filesystem::path path = "./rtree.bin")
+            : dao(new rtree_dao(path, {n, page_size, fill, 0, 0}))
     {
       dao->add_node(std::make_shared<leaf_node>());
     }
 
     void load_tree(std::experimental::filesystem::path path = "./rtree.bin")
     {
-      dao = std::make_shared<rtree_dao> (path);
+      dao = std::make_shared<rtree_dao>(path);
       dao->load_tree();
     }
 

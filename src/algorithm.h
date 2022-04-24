@@ -7,7 +7,6 @@
 #include <memory>
 #include "box.h"
 
-
 namespace algorithm
 {
   class linear
@@ -85,7 +84,8 @@ namespace algorithm
     * @return new vector containing some of the entries from the original vector, from which they are removed
     */
     template<typename T>
-    static std::tuple<std::vector<T>, std::vector<T>> divide(std::vector<T>& data, const size_t m)
+    static std::tuple<std::vector<T>, geometry::box, std::vector<T>, geometry::box> divide(std::vector<T> &data,
+                                                                                           const size_t m)
     {
       //checking the input
       assert(data.size() >= 2 * m);
@@ -175,12 +175,12 @@ namespace algorithm
       std::vector<T> output2;
       for (size_t i = 0; i < data.size(); i++)
       {
-        if(group1.find(i) != group1.end())
+        if (group1.find(i) != group1.end())
           output1.emplace_back(data[i]);
         else
           output2.emplace_back(data[i]);
       }
-      return {output1, output2};
+      return {output1, box1, output2, box2};
     }
   };
 }
