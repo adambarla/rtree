@@ -82,8 +82,8 @@ std::shared_ptr<node> rtree_dao::get_node(size_t id)
   if (cache.size() >= cache_max)
   {
     save_node(cache[queue.front()]);
-    queue.pop();
     cache.erase(queue.front());
+    queue.pop();
   }
   //load the wanted node and save it to the cache
   queue.push(id);
@@ -101,8 +101,8 @@ size_t rtree_dao::add_node(std::shared_ptr<node> node)
     if (cache.size() >= cache_max)
     {
       save_node(cache[queue.front()]);
-      queue.pop();
       cache.erase(queue.front());
+      queue.pop();
     }
     queue.push(node->header.id);
     cache[node->header.id] = node;
