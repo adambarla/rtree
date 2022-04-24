@@ -73,4 +73,82 @@
 \end{titlepage}
 \pagebreak
 \tableofcontents
+
+
+
+
+
+\chapter{Popis projektu}
+
+Cieľom projektu je vytvoriť základnú implementáciu R-stromu. R-strom je stromová štruktúra určená na perzistentné uchovanie viacdimenzionálnych dát. Chceme vytvoriť implementáciu, ktorá umožní prvky vkladať a následne vyhľadávať jednotlivé prvky, vytvárať rozsahový dotaz a dotaz na k najbližších susedov.
+
+\section{Spôsob riešenia}
+
+Náš strom bude uložený na disku v jednom binárnom súbore. Hneď na začiatku súboru sa bude nachádzať hlavička s najdôležitejším informáciami, ako napríklad dimenzia stromu, identifikátor jeho koreňa, počet uzlov atď.
+
+Všetky uzly stromu budú očíslované aby sme vedeli pomocou ich ID pristupovať k ich dátam. Rovnako budú uložené vnútorné uzly, kde sú ako dáta uložené ID synov a rovnako budú uložené listy, kde sa nachádzajú už samotné dáta. Na rozoznanie bude súčasťou hlavičky uzlu sekvencia, ktorá určí, či sa jedná o vnútorný uzol alebo list.
+
+Načítané uzly budú ukladané do cache, ktorá bude v prípade zaplnenia uvoľňovať uzly ku ktorým sa nepristupovalo najdlhšie. 
+Pri implementácii vkladania prvku do stromu využívame štandardný algoritmus, ktorý vyberá syna na vloženie takého, aby došlo k čo najmenšiemu zväčšeniu pokrytej plochy týmto synom. V prípade, že dôjde k rozdeleniu uzlu, využíva sa kvadratický algoritmus, ktorý vyberie prvotné dva prvky do nových uzlov také, že ich spoločné pokrytie by prekrylo najväčšiu „plochu“. Tieto dva prvky nám budú definovať prvé nové dva uzly a s nimi spojené MBR. Nasledujúce prvky rozdelíme nasledovne:
+\begin{enumerate}
+  \item Ak niektorý uzol bude vyžadovať všetky prvky, aby dosiahol minimálny počet prvkov v uzle, presunieme ich tam a ďalšie sa už nepriradia.
+  \item Prvok na pridanie určíme ako ten, ktorý ma najväčší rozdiel medzi zväčšením MBR v prípade pridania do prvého, respektíve druhého z nových uzlov. Tento prvok je potom pridaný do takého uzlu, aby zväčšenie jeho MBR bolo čo najmenšie.
+\end{enumerate}
+
+Pri implementácii rozsahového dotazu nastane jednoduchý prechod stromovou štruktúrou od koreňa. V každom uzle pre každého syna, respektíve prvok zistíme, či sa nachádza v zadanom rozsahu. Ak áno, tak rekurzívne voláme na syna, respektíve pridávame prvok do zoznamu výsledkov. 
+
+Po prejdení všetkých synov koreňa a návrate rekurzie z nich vrátime kompletný zoznam výsledkov.
+Na nájdenie k najbližších susedov sme sa rozhodli použiť naivný algoritmus. Ako prvé nájdeme nejaký prvok blízky ku chcenému vstupu. Môže to byť napríklad náhodný prvok listu, ktorý pokrýva tento bod. Následne zistíme vzdialenosť tohto bodu od bodu zadaného. 
+
+Pomocou tejto vzdialenosti vytvoríme rozsahový dotaz, kde bude vzdialenosť od nášho bodu do oboch smerov v každej dimenzii rovná našej vzdialenosti. Ak je nájdených prvkov menej ako $k+1$ ($+1$ kvôli možnosti, že sa tu nachádza aj hľadaný prvok), budeme tento rozsah zväčšovať, kým tak nebude. Z tohto poľa najskôr odstránime prípadný prvok ktorý sa rovná nášmu hľadanému. Následne prejdeme k-krát prvky vrátené v rozsahovom dotaze a zakaždým premiestnime prvok najbližší k nášmu dotazu do výsledku. V tom sa bude na konci nachádzať presne k-najbližších susedov.
+Implementácia
+
+Naša implementácia je napísaná v jazyku C++.
+
+
+\chapter{Experimenty}
+
+\section{Experiment 1}
+Vykonali sme nasledovné tri experimenty. Ako prvé sme postupne pridávali do našeho stromu dáta a zaznamenávali ako dlho takéto vloženie trvá. Pracovali sme s dátami v 5 dimenziách, s maximálnou veľkosťou page 512 bytov a s cache schopnou udržavať v sebe až 2000 záznamov o uzle. Vyžadovaný faktor naplnenia je 0 percent. Výsledkom je nasledovný graf:
+
+
+Ako vidieť, na niektorých miestach došlo výraznejším nárastom časov, ktoré boli potrebné na vloženie. Tieto však boli krátkodobé a preto sa domnievame, že boli dôsledkom stavu stromu, kedy niekoľko po sebe pridaných vstupov spôsobilo výraznejšie rozdeľovanie uzlov v strome. S istotou môžeme tvrdiť, že v prípade použitia efektívnejšej stratégie delenia uzlov ako kvadratickej by bolo badateľné zlepšenie. Musíme však povedať, že je badateľné, že napriek občasným výkyvom celkový trend náročnosti vloženia vstupu výrazne nestúpal.
+
+\section{Experiment 2}
+V druhom experimente sme opakovali rovnaké testy ako v prvom, ale na obyčajnom sekvenčnom zozname, ktorý pracuje nad binárnym súborom a vždy ho prechádza zaradom a tieto prvky zaraďuje na koniec. Náhodne sme generovali dáta dimenzie 5. 
+
+Na grafe vidieť, že čas potrebný na zapísanie vstupu je v porovnaní s R-stromom zanedbateľný. Je to najmä preto, lebo je v konštantnom čase isté presne na ktoŕu ďalšiu pozíciu je potrebné vstup zapísať a celý proces môže spomalovať iba pomalá práca disku. Na druhej strane R-strom musí prvky triediť a prípadne riešiť aj náročné delenie prvkov.
+
+\section{Experiment 3}
+V treťom experimente sme sa rozhodli zistiť závislosť času od množstva vložených prvkov pri vykonávaní rozsahového dotazu. Najskôr sme sa rozhodli toto vykonať na sekvenčnom prístupe, keď pri hľadaní prejdem všetky prvky a so všetkými dojde k porovnaniu. 
+
+Vidíme, že graf má lineárny trend, čo sa dá pri tomto prístupe očakávať.
+
+\section{Experiment 4}
+Iba opakujeme predchádzajúci experiment a zisťujeme závislosť trvania rozsahového dotazu od množstva vložených prvkov. Pracujeme v piatich dimenziách, s veľkosťou page 512 bytov a s minimálnym faktorom naplnenia 0 percent.
+
+Vidieť, že takýto prístup je veľmi pomalý, dokonca pomalý ako prístupn sekvenčný. Sme síce názoru, že pri väčších množstvách by dosiahol výsledky lepšie, ale stále to považujeme za neuspokojivé.
+
+\section{Experiment 5}
+Opakujeme predchádzajúci experiment avšak s faktorom naplnenia 25 percent.
+
+Na grafe vidieť, že dosahuje lepšie výsledky ako v prípade faktoru 0, avšak stále sú iba porovnateľné so sekvenčným prístupom.
+
+\section{Experiment 6}
+Ako posledný spravíme experiment znovu rovnaký ale s faktorom naplnenia 50 percent. 
+
+Na grafe vidieť, že v tomto prípade sme dosiahli výsledky najlepšie.
+
+\begin{figure}[H] 
+  \centering
+  \includegraphics[width=17cm]{graph}
+  \label{fig:architecture_diagram}
+\end{figure}
+
+
+\end{document}
+
+
+
+
 \end{document}
