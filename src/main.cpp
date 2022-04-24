@@ -56,7 +56,8 @@ int main() {
 
     {
         srand(1);
-        Rtree tree(2, 100);
+        Rtree tree(2, 99);
+        tree.create_tree();
 
         for (int i = 0; i < 100; i++) {
             int first, second;
@@ -83,5 +84,4 @@ int main() {
                                                        {500,  500}});
     for (auto const &x: output)
         cout << x << "," << endl;
-
 }

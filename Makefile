@@ -7,6 +7,9 @@ OBJECTS	:= $(patsubst src/%.cpp, build/%.o, $(SOURCES))
 DEPENDS := $(patsubst src/%.cpp,build/%.d,$(SOURCES))
 OUTFILE = test
 
+.DEFAULT_GOAL := all
+SHELL=/bin/sh
+
 #execute even if files with this name exist in src directory
 .PHONY: all clean
 

@@ -14,7 +14,9 @@ int &geometry::point::operator[](size_t i) { return coord[i]; }
 
 bool geometry::point::operator<=(const point &p) const
 {
-  assert(N == p.size());
+
+  if(N != p.size())
+    assert(false);
   for (size_t i = 0; i < N; i++)
     if (coord[i] > p.coord[i])
       return false;

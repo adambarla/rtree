@@ -15,7 +15,7 @@ rtree_dao::~rtree_dao()
 void rtree_dao::load_tree()
 {
   file.seekg(0,std::fstream::beg);
-  file.read((char *) (&header), sizeof(header));
+  file.read(reinterpret_cast<char *> (&header), sizeof(tree_h));
   if (!file.good())
     throw std::runtime_error("failed to read rtree");
 }
@@ -23,7 +23,8 @@ void rtree_dao::load_tree()
 void rtree_dao::write_tree()
 {
   assert(file.is_open());
-  file.write(reinterpret_cast<char *> (&header), sizeof(header));
+  file.seekp(0,std::fstream::beg);
+  file.write(reinterpret_cast<char *> (&header), sizeof(tree_h));
   for (auto &n: cache)
     save_node(n.second);
 }
@@ -39,12 +40,12 @@ void rtree_dao::open_file(std::experimental::filesystem::path path)
 
 void rtree_dao::seek_write(size_t id)
 {
-  file.seekp(sizeof(header) + id * header.PAGE_SIZE, std::fstream::beg);
+  file.seekp(sizeof(tree_h) + id * header.PAGE_SIZE, std::fstream::beg);
 }
 
 void rtree_dao::seek_read(size_t id)
 {
-  file.seekg(sizeof(header) + id * header.PAGE_SIZE, std::fstream::beg);
+  file.seekg(sizeof(tree_h) + id * header.PAGE_SIZE, std::fstream::beg);
 }
 
 std::shared_ptr<node> rtree_dao::read_node(size_t id)
