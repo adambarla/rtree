@@ -34,7 +34,9 @@ geometry::box::box(geometry::point low, geometry::point high)
 }
 
 bool geometry::box::overlaps(const geometry::box &b) const {
-    return contains(b.l) || contains(b.h) || get_area() + b.get_area() != area_covered_by_union(b);
+    return b.contains(l) || b.contains(h)
+    || contains(b.l) || contains(b.h)
+    || get_area() + b.get_area() != area_covered_by_union(b);
 }
 
 bool geometry::box::contains(const geometry::point &x) const {
