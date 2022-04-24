@@ -24,6 +24,8 @@ namespace geometry{
 
         point(std::initializer_list<int> list);
 
+        point(std::vector<int> list);
+
         const int &operator[](size_t i) const;
 
         int &operator[](size_t i);

@@ -3,85 +3,115 @@
 
 #include <iostream>
 #include <iomanip>
-#include "box.h"
+#include <string>
 
 using namespace std;
 using namespace rtree;
 using namespace geometry;
 
-/*
-int main()
-{
-  database newData(2);
+enum choices {
+    CREATE,
+    LOAD,
+    INSERT,
+    RANGE_QUERY,
+    NEAR_QUERY,
+    END,
+    UNDEFINED
+};
 
-  newData.insert(geometry::point({1, 0}));
-  newData.insert(geometry::point({2, 2}));
-  newData.insert(geometry::point({3, 3}));
-  newData.insert(geometry::point({4, 6}));
-  newData.insert(geometry::point({6, 0}));
-  newData.insert(geometry::point({8, -15}));
-  newData.insert(geometry::point({8, 12}));
-  newData.insert(geometry::point({115, 51}));
-  newData.insert(geometry::point({-5, 15}));
+geometry::point get_point(size_t dimension) {
+    vector<int> p(dimension);
+    printf("\tzadajte hodnoty reprezentujucich bod v %ld dimenziach:\n", dimension);
+    for (size_t i = 0; i < dimension; ++i)
+        cin >> p[i];
+    return geometry::point(p);
+}
 
-  std::vector<geometry::point> output = newData.searchRange(geometry::box(geometry::point({0, 0}), geometry::point({5, 5})));
+void print_choice(string text, int number) {
+    printf("\tNa %-30s zadajte %d\n", text.c_str(), number);
+}
 
-  for(auto const & x : )
-  {
-    Rtree tree(2, 100);
-    tree.insert({{45, 45},
-                 {45, 45},
-                 {45, 45},
-                 {45, 45},
-                 {45, 45},
-                 {45, 45},
-                 {45, 45},
-                 {45, 45},
-                 {45, 45},
-                 {45, 45},
-                 {45, 45},
-                 {45, 45},
-                 {45, 45}});
-  }
-  Rtree tree;
-  tree.load_tree();
-  cout << tree.find_nearest({43}) << endl;
-//  tree.insert({{1,5},{-8,5},{0,9},{158,165},{-15,46},{0,0},{9,2}});
-//  cout <<tree.find_nearest({1,1}) << endl;
-//  std::vector<geometry::point> output = tree.search({{-5,-5},{5,5}});
-//  for(auto const & x : output)
-//      cout << x << "," << endl;
-}*/
+choices get_choice() {
+    system("clear");
+    printf("\n\t%s\n", "Vitajte v textovom rozhrani na testovanie rtree");
+    printf("\n");
+    print_choice("vytvorenie stromu", CREATE);
+    print_choice("nacitanie stromu zo suboru", LOAD);
+    print_choice("vlozenie bodu do stromu", INSERT);
+    print_choice("rozsahovy dotaz", RANGE_QUERY);
+    print_choice("dotaz na najblizsieho suseda", NEAR_QUERY);
+    print_choice("ukoncenie", END);
+    printf("\n");
+
+    int choice;
+    cin >> choice;
+    return (choices) choice;
+}
+
+void choice_loop() {
+    std::shared_ptr<Rtree> t;
+    size_t dimension = 0;
+    while (true) {
+        switch (get_choice()) {
+            case CREATE:
+                printf("vytvorenie stromu:\n\tzadajte po poradi dimenziu, velkost stranky a naplnenie:\n");
+                size_t page_size;
+                double fill;
+                cin >> dimension >> page_size >> fill;
+                t = std::shared_ptr<Rtree>(new Rtree(dimension, page_size, fill));
+                t->create_tree();
+                break;
+            case LOAD:
+                printf("nacitanie stromu:\n");
+                t = std::shared_ptr<Rtree>(new Rtree());
+                t->load_tree();
+                break;
+            case INSERT:
+                printf("vlozenie do stromu:\n");
+                if (!t)
+                    printf("strom nebol zatial vytvoreny ani nacitany\n");
+                else
+                    t->insert(get_point(dimension));
+                break;
+            case RANGE_QUERY:
+                printf("rozsahovy dotaz:\n\tzadajte dva body definujuce spodny a vrchny bod %ld dimenzionalneho boxu,\n\t"
+                       "v ktorom budu hladane body:\n",dimension);
+                if (!t)
+                    printf("strom nebol zatial vytvoreny ani nacitany\n");
+                else{
+                    printf("vysledok:\n");
+                    auto result = t->search({get_point(dimension), get_point(dimension)});
+                    for(const auto & r : result)
+                        cout << r << endl;
+                    printf("\n");
+                }
+                break;
+            case NEAR_QUERY:
+                printf("dotaz na najblizsieho suseda:\n\tzadajte %ld dimenzionalny bod,\n\t "
+                       "ktoreho najblizsi sused bude hladany:\n",dimension);
+                if (!t)
+                    printf("strom nebol zatial vytvoreny ani nacitany\n");
+                else{
+                    printf("vysledok:\n");
+                        cout << t->find_nearest(get_point(dimension)) << endl;
+                    printf("\n");
+                }
+                break;
+            case END:
+                return;
+            default:
+                printf("neznama operacia\n");
+        }
+        printf("pokracovanie stlacte lubovolne tlacidlo:\n");
+        system("pause");
+    }
+}
+
 int main() {
 
-    {
-        srand(1);
-        Rtree tree(2, 99);
-        tree.create_tree();
-
-        for (int i = 0; i < 100; i++) {
-            int first, second;
-            first = rand() % 1000 - 500;
-            second = rand() % 1000 - 500;
-
-            tree.insert({{first, second}});
-        }
-
-
-        std::vector<geometry::point> output = tree.search({{-500, -500},
-                                                           {500,  500}});
-        for (auto const &x: output)
-            cout << x << "," << endl;
-
-    }
-
-    cout << "-------------------" << endl;
+    choice_loop();
 
     Rtree t;
     t.load_tree();
 
-    std::vector<geometry::point> output = t.search({{-500, -500},
-                                                       {500,  500}});
-    for (auto const &x: output)
-        cout << x << "," << endl;
 }
