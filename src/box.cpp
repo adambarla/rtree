@@ -50,14 +50,26 @@ double geometry::box::get_area() const {
 double geometry::box::area_covered_by_union(const geometry::box &b) const {
     if(this->empty)
         return b.area;
-    double ret = get_area() + b.get_area();
+    double result = 1;
+    for(int i = 0; i < l.size(); i++){
+        result *= std::abs(std::max(h[i],b.h[i]) - std::min(l[i],b.l[i]));
+    }
+    return result;
+
+
+
+
+
+
+
+    /*double ret = get_area() + b.get_area();
     double subtract = 1;
 
     for (size_t i = 0; i < l.size(); i++) {
         double diff = (h[i] - l[i]) + (b.h[i] - b.l[i]) - (std::max(h[i], b.h[i]) - std::min(l[i], b.l[i]));
         subtract *= diff;
     }
-    return ret - subtract;
+    return ret - subtract;*/
 }
 
 double geometry::box::area_covered_by_expansion(const geometry::box &b) const {

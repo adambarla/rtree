@@ -105,13 +105,13 @@ public:
         for (size_t id: children)
             nodes.emplace_back(dao->get_node(id));
 
-        auto *new_node = new inner_node(header.id);
+        std::shared_ptr<inner_node>new_node = std::make_shared<inner_node>(inner_node(header.id));
         std::tie(split1, bounds, split2, new_node->bounds) = algorithm::quadratic::divide<std::shared_ptr<node>>(nodes,
                                                                                                                  min_size);
 
         fill(split1);
         new_node->fill(split2);
-        return std::shared_ptr<node>((node *) new_node);
+        return new_node;
     }
 
 private:
@@ -152,7 +152,7 @@ public:
 
     std::shared_ptr<node> divide(std::shared_ptr<rtree_dao> dao, size_t min_size) override {
         std::vector<std::shared_ptr<geometry::point>> split1, split2;
-        auto *new_node = new leaf_node(header.id);
+        std::shared_ptr<leaf_node>new_node = std::make_shared<leaf_node>(leaf_node(header.id));
 
         std::tie(split1, bounds, split2, new_node->bounds) =
                 algorithm::quadratic::divide<std::shared_ptr<geometry::point>>(points, min_size);
@@ -163,7 +163,7 @@ public:
         new_node->points = split2;
         new_node->header.size = split2.size();
 
-        return std::shared_ptr<node>((node *) new_node);
+        return new_node;
     }
 
     void insert(const geometry::point &p) override {

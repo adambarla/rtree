@@ -20,7 +20,9 @@ database::database(std::experimental::filesystem::path path)
 
 void database::open_file(std::experimental::filesystem::path path)
 {
-  file.open(path);
+    file.open(path, std::ios::binary | std::ios::in | std::ios::out);
+    if (!file.is_open())
+        file.open(path, std::ios::binary | std::ios::in | std::ios::out | std::ios::trunc);
   if (!file.is_open())
     throw std::invalid_argument("cannot open file at " + path.string());
 }
@@ -29,7 +31,7 @@ void database::save(entry &e)
 {
   size_t position = 2 * sizeof(size_t) + e.id * geometry::point::size_in_file(dimension);
 
-  file.seekg(std::fstream::beg + position);
+  file.seekg(position, std::fstream::beg);
   e.point.save(file);
 }
 
@@ -39,7 +41,7 @@ entry database::load(size_t id)
   entry newEntry(id, newPoint);
   size_t position = 2 * sizeof(size_t) + id * geometry::point::size_in_file(dimension);
 
-  file.seekg(std::fstream::beg + position);
+  file.seekg(position, std::fstream::beg);
   newEntry.point.load(file,dimension);
   return newEntry;
 }

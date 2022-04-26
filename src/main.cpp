@@ -125,10 +125,13 @@ void choice_loop() {
                 geometry::point gen_high = get_point(dimension);
                 printf("Generujem data, podla mnozstva generovanych to moze trvat celkom dlho. Prosim pockajte a neukoncujte program.\n");
                 for(size_t i = 0; i < generate_count; i++){
-                    std::vector<int> newPoint(0);
+                    std::vector<int> newPoint;
                     for(size_t j = 0; j < dimension; j++){
                         newPoint.push_back(rand() % (gen_high[j] - gen_low[j] + 1) + gen_low[j]);
                     }
+                    for(auto const & x : newPoint)
+                        cout << x << ",";
+                    cout << endl;
                     t->insert(newPoint);
                 }
                 break;
@@ -147,8 +150,89 @@ void choice_loop() {
             c = getchar();
     }
 }
+#include <chrono>
 
 int main() {
+
+
+    //napisem si sem dake testiky ktore by sa mi zisli
+    /*srand(time(0));
+
+    database db(5);
+
+    for(int i = 0; i < 100000; i++){
+
+        if(i % 1000 == 0)
+            cout << i << endl;
+
+        std::vector<int> newPoint;
+        for(size_t j = 0; j < 5; j++){
+            newPoint.push_back(rand() % (10000 + 10000 + 1) - 10000);
+        }
+        db.insert(newPoint);
+
+        std::vector<int> lowPoint;
+        for(size_t j = 0; j < 5; j++){
+            lowPoint.push_back(rand() % (10000 + 10000 + 1) - 10000);
+        }
+        std::vector<int> highPoint;
+        for(size_t j = 0; j < 5; j++){
+            highPoint.push_back(rand() % (10000 + 10000 + 1) - 10000);
+        }
+
+        if(i % 1000 == 0) {
+            auto t_start = std::chrono::high_resolution_clock::now();
+            db.searchRange({lowPoint, highPoint});
+            auto t_end = std::chrono::high_resolution_clock::now();
+            double elapsed_time_ms = std::chrono::duration<double, std::micro>(t_end-t_start).count();
+            cout << (size_t)round(elapsed_time_ms) << ",";
+            cout.flush();
+        }
+
+    }
+
+    return 0;*/
+    /*srand(time(0));
+    Rtree test(5, 512);
+    test.create_tree();
+    for(int i = 0; i < 1000000; i++){
+
+        if(i % 1000 == 0)
+            cout << i << endl;
+
+        std::vector<int> newPoint;
+        for(size_t j = 0; j < 5; j++){
+            newPoint.push_back(rand() % (10000 + 10000 + 1) - 10000);
+        }
+        test.insert(newPoint);
+
+        std::vector<int> lowPoint;
+        for(size_t j = 0; j < 5; j++){
+            lowPoint.push_back(rand() % (10000 + 10000 + 1) - 10000);
+        }
+        std::vector<int> highPoint;
+        for(size_t j = 0; j < 5; j++){
+            highPoint.push_back(rand() % (10000 + 10000 + 1) - 10000);
+        }
+
+        if(i % 1000 == 0) {
+            auto t_start = std::chrono::high_resolution_clock::now();
+            test.search({lowPoint, highPoint});
+            auto t_end = std::chrono::high_resolution_clock::now();
+            double elapsed_time_ms = std::chrono::duration<double, std::micro>(t_end-t_start).count();
+            cout << (size_t)round(elapsed_time_ms) << ",";
+            cout.flush();
+        }
+
+    }
+    cout << endl;*/
+
+
+// the work...
+
+
+
+
 
     choice_loop();
 

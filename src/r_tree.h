@@ -168,7 +168,7 @@ namespace rtree {
             dao->add_node(new_node);
 
             if (!parent) {
-                auto *inner = new inner_node();
+                std::shared_ptr<inner_node> inner = std::make_shared<inner_node>();
                 inner->add_child(new_node);
                 inner->add_child(n);
                 std::shared_ptr<node> new_root(inner);

@@ -57,9 +57,15 @@ std::shared_ptr<node> rtree_dao::read_node(size_t id)
   seek_read(id);
   node::node_h node_header{};
   file.read((char *) (&node_header), sizeof(node_header));
-  std::shared_ptr<node> n(node_header.t == node::type::INNER ?
-                          (node *) new inner_node(id) :
-                          (node *) new leaf_node(id));
+  std::shared_ptr<node> n;
+  //n = node_header.t == node::type::INNER ? std::make_shared<inner_node>(id) :std::make_shared<leaf_node>(id);
+  if(node_header.t == node::type::INNER)
+      n = std::make_shared<inner_node>(id);
+  else
+      n = std::make_shared<leaf_node>(id);
+
+
+
   n->load(node_header, file, header.N);
   return n;
 }
