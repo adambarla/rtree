@@ -1,3 +1,5 @@
 # R-tree
 
-Implementation of a r-tree data structure.
+## Kompilacia
+
+Na kompilovahnia je vyuzity makefile.
