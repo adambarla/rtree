@@ -47,6 +47,10 @@ namespace rtree {
             dao->write_tree();
         }
 
+        size_t get_dimension(){
+            return this->dao->header.N;
+        }
+
         /**
          * Find all index records whose bounding boxes overlap a search rectangle S
          *
@@ -86,7 +90,7 @@ namespace rtree {
             insert_recursive(dao->get_node(dao->header.root), std::shared_ptr<node>(), entry);
         }
 
-        geometry::point find_nearest(const geometry::point &entry) {
+        std::optional<geometry::point> find_nearest(const geometry::point &entry) {
             std::vector<geometry::point> returned;
             std::optional<geometry::point> near = get_near_recursive(dao->get_node(dao->header.root), entry);
             double distance;
@@ -94,9 +98,11 @@ namespace rtree {
                 distance = entry.get_distance(near.value());
             else
                 distance = 1;
-            while (returned.size() < 2) {
+            while (returned.size() < 1) {
                 returned = search(entry.area_by_distance(distance));
                 distance *= 2;
+                if(distance == std::numeric_limits<double>::infinity())
+                    return {};
             }
             for (size_t i = 0; i < returned.size(); i++) {
                 if (entry.get_distance(returned[i]) == 0) {
@@ -113,6 +119,8 @@ namespace rtree {
                     best = j;
                 }
             }
+            if(returned.empty())
+                return {};
             return returned[best];
         }
 

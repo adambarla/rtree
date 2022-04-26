@@ -45,6 +45,7 @@ void rtree_dao::seek_write(size_t id)
 
 void rtree_dao::seek_read(size_t id)
 {
+    // 40 + 2 * 512
   file.seekg(sizeof(tree_h) + id * header.PAGE_SIZE, std::fstream::beg);
 }
 
